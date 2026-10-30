@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
+import AvatarImage from './AvatarImage';
 import {
   Clock,
   MoreVertical,
@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
+  CheckCircle2,
 } from 'lucide-react';
 import { ActiveTraveler } from '@/lib/types';
 import ActivityPill from './ActivityPill';
@@ -91,9 +92,10 @@ export default function TravelerCard({
         <div className="flex items-start gap-4">
           {/* Photo with carousel controls if multiple */}
           <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden shrink-0 border border-sand-300 bg-sand-200">
-            <Image
+            <AvatarImage
               src={profile.photos[photoIndex] || profile.photos[0]}
               alt={profile.name}
+              name={profile.name}
               fill
               className="object-cover transition-opacity duration-200"
             />
@@ -142,13 +144,31 @@ export default function TravelerCard({
                 </h3>
 
                 {/* Honest verification status */}
-                <span
-                  title="Simulated Demo Profile. Real production profiles undergo facial photo verification."
-                  className="inline-flex items-center gap-1 text-[11px] font-mono tracking-wider text-ink-500 bg-sand-200/60 px-2 py-0.5 rounded-full border border-sand-300/60 shrink-0"
-                >
-                  <ShieldAlert className="w-3 h-3 text-ink-400" />
-                  <span className="hidden xs:inline">Demo • Unverified</span>
-                </span>
+                {profile.verificationStatus === 'verified' ? (
+                  <span
+                    title="Identity verified via live selfie provider liveness check."
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-pine bg-pine/10 px-2 py-0.5 rounded-full border border-pine/30 shrink-0"
+                  >
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>Verified</span>
+                  </span>
+                ) : profile.verificationStatus === 'pending' ? (
+                  <span
+                    title="Verification pending live selfie analysis."
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-600 bg-sand-200 px-2 py-0.5 rounded-full border border-sand-300 shrink-0"
+                  >
+                    <Clock className="w-3 h-3 text-accent" />
+                    <span>Pending</span>
+                  </span>
+                ) : (
+                  <span
+                    title="Unverified profile. Live selfie check not yet performed."
+                    className="inline-flex items-center gap-1 text-[11px] font-mono tracking-wider text-ink-500 bg-sand-200/60 px-2 py-0.5 rounded-full border border-sand-300/60 shrink-0"
+                  >
+                    <ShieldAlert className="w-3 h-3 text-ink-400" />
+                    <span className="hidden xs:inline">Unverified</span>
+                  </span>
+                )}
               </div>
 
               {/* Three dots menu */}
@@ -252,7 +272,7 @@ export default function TravelerCard({
           <button
             type="button"
             onClick={() => onPass(profile.id)}
-            className="flex-1 py-2.5 px-4 rounded-xl border border-sand-300 text-xs sm:text-sm font-medium text-ink-600 hover:text-ink-900 hover:bg-sand-200/80 transition-colors inline-flex items-center justify-center gap-1.5"
+            className="flex-none min-w-[92px] sm:min-w-[104px] py-2.5 px-3.5 rounded-xl border border-sand-300 text-xs sm:text-sm font-medium text-ink-600 hover:text-ink-950 hover:bg-sand-200/80 transition-colors inline-flex items-center justify-center gap-1.5"
           >
             <X className="w-3.5 h-3.5" />
             <span>Pass</span>
@@ -261,7 +281,7 @@ export default function TravelerCard({
           <button
             type="button"
             onClick={() => onInvite(traveler)}
-            className="flex-2 py-2.5 px-5 rounded-xl bg-ink-900 hover:bg-ink-800 text-sand-50 text-xs sm:text-sm font-medium transition-all shadow-subtle hover:shadow-card inline-flex items-center justify-center gap-2"
+            className="flex-1 py-2.5 px-4 rounded-xl bg-ink-950 hover:bg-ink-900 text-sand-50 text-xs sm:text-sm font-semibold transition-all shadow-subtle hover:shadow-card inline-flex items-center justify-center gap-2"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Invite to Meet</span>

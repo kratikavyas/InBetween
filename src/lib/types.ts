@@ -8,7 +8,7 @@ export type MeetupActivity =
 
 export type MeetupFormat = 'one_to_one' | 'small_group' | 'either';
 
-export type MeetupDurationMinutes = 10 | 20 | 30;
+export type MeetupDurationMinutes = number; // Supports standard 10, 20, 30 and custom minutes
 
 export interface Airport {
   code: string; // e.g., 'SFO'
@@ -18,6 +18,12 @@ export interface Airport {
   timezone: string; // e.g., 'America/Los_Angeles'
   terminalAreas: string[];
 }
+
+export type VerificationStatus =
+  | 'not_verified'
+  | 'pending'
+  | 'verified'
+  | 'unsuccessful';
 
 export interface UserProfile {
   id: string;
@@ -31,7 +37,7 @@ export interface UserProfile {
   travelingFrom?: string;
   flyingTo?: string;
   isDemo?: boolean;
-  verificationStatus: 'unverified' | 'demo_simulated' | 'pending';
+  verificationStatus: VerificationStatus;
   joinedAt: string;
 }
 
@@ -40,6 +46,7 @@ export interface AvailabilitySession {
   userId: string;
   airportCode: string;
   terminalArea?: string;
+  startTime?: string; // ISO string for scheduled future sessions
   flightDepartureTime: string; // ISO string
   leaveByTime: string; // ISO string (personal buffer)
   desiredDuration: MeetupDurationMinutes;
@@ -49,7 +56,7 @@ export interface AvailabilitySession {
   flyingTo?: string;
   createdAt: string; // ISO string
   expiresAt: string; // ISO string (equals leaveByTime minus desiredDuration or leaveByTime)
-  status: 'active' | 'completed' | 'expired' | 'cancelled';
+  status: 'scheduled' | 'active' | 'completed' | 'expired' | 'cancelled';
 }
 
 export interface ActiveTraveler {
@@ -68,17 +75,32 @@ export type RequestStatus =
   | 'expired'
   | 'cancelled';
 
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderPhoto?: string;
+  text: string;
+  sentAt: string;
+  isSelf: boolean;
+}
+
 export interface MeetupRequest {
   id: string;
   fromUserId: string;
   fromUserName: string;
   fromUserPhoto: string;
+  fromUserBio?: string;
+  fromUserHeadline?: string;
+  fromUserInterests?: string[];
+  fromUserLeaveByTime?: string;
   toUserId: string;
   toUserName: string;
   toUserPhoto: string;
   airportCode: string;
   format: MeetupFormat;
-  activity: MeetupActivity;
+  activity: MeetupActivity; // primary selected activity
+  activities?: MeetupActivity[]; // all selected activities
   durationMinutes: MeetupDurationMinutes;
   suggestedLocation: string;
   status: RequestStatus;
@@ -94,6 +116,7 @@ export interface MeetupRequest {
     text: string;
     sentAt: string;
   }[];
+  chatMessages?: ChatMessage[];
 }
 
 export interface InAppNotification {

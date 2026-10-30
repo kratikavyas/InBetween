@@ -36,7 +36,7 @@ import InviteModal from '@/components/InviteModal';
 import TrustSafetyModal from '@/components/TrustSafetyModal';
 import TimeRemainingBadge from '@/components/TimeRemainingBadge';
 import { ACTIVITY_META } from '@/components/ActivityPill';
-import { formatAirportTimeWithZone } from '@/lib/timeUtils';
+import { formatAirportTimeWithZone, formatAirportTime } from '@/lib/timeUtils';
 
 export default function DiscoverPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -102,7 +102,7 @@ export default function DiscoverPage() {
       ],
       preferredActivities: ['coffee', 'stories'],
       preferredFormat: 'either',
-      verificationStatus: 'unverified',
+      verificationStatus: 'not_verified',
       joinedAt: new Date().toISOString(),
     };
 
@@ -121,10 +121,19 @@ export default function DiscoverPage() {
       status: 'active',
     };
 
-    // Filter out blocked and passed travelers
-    const candidateTravelers = mockTravelers.filter(
-      (t) => !blockedIds.includes(t.profile.id) && !passedIds.includes(t.profile.id)
-    );
+    // Filter out blocked, passed, future scheduled, and expired travelers
+    const candidateTravelers = mockTravelers.filter((t) => {
+      if (blockedIds.includes(t.profile.id) || passedIds.includes(t.profile.id)) {
+        return false;
+      }
+      if (t.session.startTime && new Date(t.session.startTime).getTime() > now.getTime()) {
+        return false;
+      }
+      if (new Date(t.session.leaveByTime).getTime() <= now.getTime()) {
+        return false;
+      }
+      return true;
+    });
 
     return rankTravelers(effectiveProfile, effectiveSession, candidateTravelers, now);
   }, [profile, session, airportCode, mockTravelers, blockedIds, passedIds, now]);
@@ -188,20 +197,37 @@ export default function DiscoverPage() {
           </div>
 
           {session ? (
-            <div className="flex items-center gap-2 mt-1.5 text-xs text-ink-600">
-              <span>Your window:</span>
-              <TimeRemainingBadge
-                leaveByIso={session.leaveByTime}
-                airportCode={airportCode}
-                size="sm"
-              />
-              <Link
-                href="/availability"
-                className="text-accent underline font-medium ml-1 hover:text-accent-dark"
-              >
-                Change
-              </Link>
-            </div>
+            session.status === 'scheduled' ? (
+              <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-ink-600">
+                <span className="px-2 py-0.5 rounded-full bg-sand-200 text-ink-800 font-mono font-medium">
+                  Scheduled Layover
+                </span>
+                <span>
+                  Starts {session.startTime ? formatAirportTimeWithZone(session.startTime, airportCode) : 'in advance'} • Leave by {formatAirportTime(session.leaveByTime, airportCode)}
+                </span>
+                <Link
+                  href="/availability"
+                  className="text-accent underline font-medium ml-1 hover:text-accent-dark"
+                >
+                  Edit
+                </Link>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 mt-1.5 text-xs text-ink-600">
+                <span>Your window:</span>
+                <TimeRemainingBadge
+                  leaveByIso={session.leaveByTime}
+                  airportCode={airportCode}
+                  size="sm"
+                />
+                <Link
+                  href="/availability"
+                  className="text-accent underline font-medium ml-1 hover:text-accent-dark"
+                >
+                  Change
+                </Link>
+              </div>
+            )
           ) : (
             <p className="text-xs text-ink-600 mt-1">
               Browsing demo feed. Set your flight departure to unlock personalized overlapping matches.

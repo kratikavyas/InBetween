@@ -161,7 +161,7 @@ export function getMockTravelersForAirport(targetAirportCode: string): ActiveTra
       travelingFrom: t.travelingFrom,
       flyingTo: t.flyingTo,
       isDemo: true,
-      verificationStatus: 'demo_simulated',
+      verificationStatus: 'not_verified',
       joinedAt: new Date(Date.now() - 86400000 * (10 + index)).toISOString(),
     };
 

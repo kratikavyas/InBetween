@@ -7,6 +7,7 @@ import {
   InAppNotification,
   NotificationSettings,
   TrustReport,
+  ChatMessage,
 } from './types';
 
 const STORAGE_KEYS = {
@@ -18,7 +19,10 @@ const STORAGE_KEYS = {
   BLOCKED: 'inbetween_blocked_user_ids',
   PASSED: 'inbetween_passed_traveler_ids',
   REPORTS: 'inbetween_trust_reports',
+  THEME: 'inbetween_app_theme',
 };
+
+export type AppTheme = 'light' | 'dark';
 
 function safeGetItem<T>(key: string, defaultValue: T): T {
   if (typeof window === 'undefined') return defaultValue;
@@ -49,19 +53,41 @@ export function saveProfile(profile: UserProfile): void {
   safeSetItem(STORAGE_KEYS.PROFILE, profile);
 }
 
+// Theme storage (Default: light)
+export function getSavedTheme(): AppTheme {
+  const theme = safeGetItem<string>(STORAGE_KEYS.THEME, 'light');
+  if (theme === 'dark') return 'dark';
+  return 'light';
+}
+
+export function saveTheme(theme: AppTheme): void {
+  safeSetItem(STORAGE_KEYS.THEME, theme);
+}
+
 // Availability Session
 export function getSavedSession(): AvailabilitySession | null {
   const session = safeGetItem<AvailabilitySession | null>(STORAGE_KEYS.SESSION, null);
   if (!session) return null;
 
-  // Check if session has expired
+  // Check scheduled, active, or expired state
   const now = Date.now();
+  const startTime = session.startTime ? new Date(session.startTime).getTime() : new Date(session.createdAt).getTime();
   const leaveByTime = new Date(session.leaveByTime).getTime();
-  if (now >= leaveByTime) {
-    // Session has expired
-    session.status = 'expired';
+
+  let nextStatus: AvailabilitySession['status'] = session.status;
+  if (now < startTime) {
+    nextStatus = 'scheduled';
+  } else if (now >= leaveByTime) {
+    nextStatus = 'expired';
+  } else if (session.status !== 'cancelled' && session.status !== 'completed') {
+    nextStatus = 'active';
+  }
+
+  if (nextStatus !== session.status) {
+    session.status = nextStatus;
     saveSession(session);
   }
+
   return session;
 }
 
@@ -108,6 +134,29 @@ export function updateMeetupRequestStatus(requestId: string, status: MeetupReque
   });
   saveRequests(next);
   return updated;
+}
+
+// Chat Messages for Accepted Meetups
+export function getChatMessages(requestId: string): ChatMessage[] {
+  const current = getSavedRequests();
+  const req = current.find((r) => r.id === requestId);
+  return req?.chatMessages || [];
+}
+
+export function addChatMessage(requestId: string, message: ChatMessage): void {
+  const current = getSavedRequests();
+  const next = current.map((r) => {
+    if (r.id === requestId) {
+      const existing = r.chatMessages || [];
+      return {
+        ...r,
+        chatMessages: [...existing, message],
+        updatedAt: new Date().toISOString(),
+      };
+    }
+    return r;
+  });
+  saveRequests(next);
 }
 
 // In-App Notifications

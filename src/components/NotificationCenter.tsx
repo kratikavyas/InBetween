@@ -12,6 +12,7 @@ import {
   VolumeX,
   Send,
   Plane,
+  Info,
 } from 'lucide-react';
 import { InAppNotification, NotificationSettings } from '@/lib/types';
 import {
@@ -22,10 +23,33 @@ import {
   saveNotificationSettings,
 } from '@/lib/storage';
 
+function playAlertChime() {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.4);
+  } catch (e) {
+    // AudioContext fallback
+  }
+}
+
 export default function NotificationCenter() {
   const [isOpen, setIsOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [notifications, setNotifications] = useState<InAppNotification[]>([]);
+  const [browserPermission, setBrowserPermission] = useState<NotificationPermission | 'unsupported'>('default');
+  const [testNotificationFeedback, setTestNotificationFeedback] = useState<string | null>(null);
   const [settings, setSettings] = useState<NotificationSettings>({
     inAppAlerts: true,
     gateReminderMinutes: 15,
@@ -44,6 +68,16 @@ export default function NotificationCenter() {
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      if ('Notification' in window) {
+        setBrowserPermission(Notification.permission);
+      } else {
+        setBrowserPermission('unsupported');
+      }
+    }
+  }, [showSettings]);
+
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const markAllRead = () => {
@@ -56,6 +90,9 @@ export default function NotificationCenter() {
     const next = { ...settings, soundEnabled: !settings.soundEnabled };
     setSettings(next);
     saveNotificationSettings(next);
+    if (next.soundEnabled) {
+      playAlertChime();
+    }
   };
 
   const handleTogglePush = () => {
@@ -68,6 +105,55 @@ export default function NotificationCenter() {
     const next = { ...settings, gateReminderMinutes: mins };
     setSettings(next);
     saveNotificationSettings(next);
+  };
+
+  const handleRequestPermission = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    try {
+      const res = await Notification.requestPermission();
+      setBrowserPermission(res);
+      if (res === 'granted') {
+        const next = { ...settings, browserPushOptIn: true };
+        setSettings(next);
+        saveNotificationSettings(next);
+        setTestNotificationFeedback('Permission granted! You can now send a test notification.');
+        setTimeout(() => setTestNotificationFeedback(null), 4000);
+      } else if (res === 'denied') {
+        setTestNotificationFeedback('Permission was denied in your browser settings.');
+        setTimeout(() => setTestNotificationFeedback(null), 4000);
+      }
+    } catch (err) {
+      console.error('Failed to request notification permission:', err);
+    }
+  };
+
+  const handleSendTestNotification = () => {
+    if (settings.soundEnabled) {
+      playAlertChime();
+    }
+
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setTestNotificationFeedback('Web Notifications are not supported in this browser.');
+      setTimeout(() => setTestNotificationFeedback(null), 4000);
+      return;
+    }
+
+    if (Notification.permission === 'granted') {
+      try {
+        new Notification('INBETWEEN Meetup Alert', {
+          body: 'Elena Vance accepted your meetup request for Terminal 2 Pour-over Bar!',
+          icon: '/favicon.ico',
+        });
+        setTestNotificationFeedback('Test notification triggered! Check your desktop notifications.');
+        setTimeout(() => setTestNotificationFeedback(null), 4500);
+      } catch (err) {
+        setTestNotificationFeedback('Failed to display system notification.');
+        setTimeout(() => setTestNotificationFeedback(null), 4000);
+      }
+    } else {
+      setTestNotificationFeedback('Please request permission first before sending a test notification.');
+      setTimeout(() => setTestNotificationFeedback(null), 4000);
+    }
   };
 
   return (
@@ -129,11 +215,12 @@ export default function NotificationCenter() {
 
           {/* Settings Panel */}
           {showSettings ? (
-            <div className="p-4 space-y-4 text-xs sm:text-sm">
+            <div className="p-4 space-y-4 text-xs sm:text-sm max-h-[80vh] overflow-y-auto">
+              {/* Audible alert chime */}
               <div className="flex items-center justify-between py-2 border-b border-sand-200">
                 <div>
                   <span className="font-medium text-ink-900 block">Audible Alert Chime</span>
-                  <p className="text-ink-500 text-xs">Play subtle sound on new invitations</p>
+                  <p className="text-ink-500 text-xs">Play subtle sound on invitations &amp; reminders</p>
                 </div>
                 <button
                   type="button"
@@ -152,6 +239,7 @@ export default function NotificationCenter() {
                 </button>
               </div>
 
+              {/* Gate departure buffer */}
               <div className="space-y-2 py-2 border-b border-sand-200">
                 <span className="font-medium text-ink-900 block">Gate Departure Buffer Alert</span>
                 <p className="text-ink-500 text-xs">
@@ -175,23 +263,98 @@ export default function NotificationCenter() {
                 </div>
               </div>
 
-              <div className="py-2 space-y-2">
+              {/* Browser notification permission control */}
+              <div className="py-2 space-y-3 border-b border-sand-200">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <span className="font-medium text-ink-900 block">Browser Push Notifications</span>
-                    <p className="text-ink-500 text-xs">Receive updates when browser is in background</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={settings.browserPushOptIn}
-                    onChange={handleTogglePush}
-                    className="w-4 h-4 accent-ink-900 rounded cursor-pointer"
-                  />
+                  <span className="font-medium text-ink-900 block">Browser Notifications</span>
+                  <span
+                    className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full font-semibold border ${
+                      browserPermission === 'granted'
+                        ? 'bg-pine/15 text-pine border-pine/30'
+                        : browserPermission === 'denied'
+                        ? 'bg-amberstatus-subtle text-amber-900 border-amber-300'
+                        : 'bg-sand-200 text-ink-600 border-sand-300'
+                    }`}
+                  >
+                    {browserPermission === 'granted'
+                      ? 'Granted'
+                      : browserPermission === 'denied'
+                      ? 'Blocked'
+                      : browserPermission === 'unsupported'
+                      ? 'Unsupported'
+                      : 'Default / Not Set'}
+                  </span>
                 </div>
-                <p className="text-[11px] text-ink-400 leading-tight">
-                  Note: Web push requires explicit system permission and HTTPS. In this demo,
-                  in-app alerts keep you informed while the tab is active.
-                </p>
+
+                {/* State-specific explanatory copy */}
+                {browserPermission === 'default' && (
+                  <p className="text-xs text-ink-600 leading-relaxed">
+                    Browser notification permission has not been requested yet. Grant permission to receive desktop alerts for new meetup invitations while browsing.
+                  </p>
+                )}
+
+                {browserPermission === 'granted' && (
+                  <p className="text-xs text-ink-600 leading-relaxed">
+                    Permission is granted. Your browser is configured to show system notification banners when invitations arrive or your gate buffer triggers.
+                  </p>
+                )}
+
+                {browserPermission === 'denied' && (
+                  <div className="p-2.5 bg-amberstatus-subtle rounded-xl border border-amberstatus/30 text-xs text-amber-900">
+                    <p className="font-semibold">Notifications are blocked</p>
+                    <p className="text-[11px] mt-0.5">
+                      To enable alerts, click the lock or site settings icon in your browser address bar and switch Notifications to &ldquo;Allow&rdquo;.
+                    </p>
+                  </div>
+                )}
+
+                {browserPermission === 'unsupported' && (
+                  <p className="text-xs text-ink-500">
+                    Your current browser does not support the Web Notifications API.
+                  </p>
+                )}
+
+                {/* Action buttons */}
+                <div className="flex flex-col gap-2 pt-1">
+                  {browserPermission !== 'granted' && browserPermission !== 'unsupported' && (
+                    <button
+                      type="button"
+                      onClick={handleRequestPermission}
+                      className="w-full py-2 px-3 rounded-xl bg-ink-950 hover:bg-ink-900 text-sand-50 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-subtle"
+                    >
+                      <Bell className="w-3.5 h-3.5" />
+                      <span>Request Notification Permission</span>
+                    </button>
+                  )}
+
+                  {browserPermission === 'granted' && (
+                    <button
+                      type="button"
+                      onClick={handleSendTestNotification}
+                      className="w-full py-2 px-3 rounded-xl bg-sand-200 hover:bg-sand-300 text-ink-900 border border-sand-300 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Bell className="w-3.5 h-3.5 text-accent" />
+                      <span>Send Test Browser Notification</span>
+                    </button>
+                  )}
+
+                  {testNotificationFeedback && (
+                    <div className="p-2 bg-sand-200/70 rounded-xl text-[11px] text-ink-800 font-medium text-center animate-in fade-in">
+                      {testNotificationFeedback}
+                    </div>
+                  )}
+                </div>
+
+                {/* Background push infrastructure disclosure */}
+                <div className="p-2.5 bg-sand-100 rounded-xl border border-sand-200 text-[11px] text-ink-500 leading-relaxed space-y-1">
+                  <div className="flex items-center gap-1 font-semibold text-ink-700">
+                    <Info className="w-3 h-3 text-ink-400" />
+                    <span>Background Push Disclosure</span>
+                  </div>
+                  <p>
+                    Desktop notifications operate while InBetween tabs are active. True background push notifications when your browser is completely closed require an active Service Worker and Web Push server infrastructure, planned for our production release.
+                  </p>
+                </div>
               </div>
 
               <button

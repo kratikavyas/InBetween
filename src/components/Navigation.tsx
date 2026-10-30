@@ -13,6 +13,7 @@ import {
   Clock,
 } from 'lucide-react';
 import DemoBadge from './DemoBadge';
+import ThemeToggle from './ThemeToggle';
 import NotificationCenter from './NotificationCenter';
 import { getSavedSession, getSavedRequests } from '@/lib/storage';
 import { AvailabilitySession, MeetupRequest } from '@/lib/types';
@@ -49,7 +50,7 @@ export default function Navigation() {
       badge: pendingRequestsCount > 0 ? pendingRequestsCount : undefined,
     },
     { label: 'Safety', href: '/safety', icon: ShieldCheck },
-    { label: 'Profile', href: '/onboard', icon: User },
+    { label: 'Profile', href: '/profile', icon: User },
   ];
 
   return (
@@ -101,6 +102,7 @@ export default function Navigation() {
               </Link>
             )}
 
+            <ThemeToggle />
             <DemoBadge />
             <NotificationCenter />
           </div>
@@ -115,7 +117,7 @@ export default function Navigation() {
         <div className="flex items-center justify-around">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const isActive = pathname === item.href || (item.href === '/profile' && pathname === '/onboard');
             return (
               <Link
                 key={item.href}
@@ -149,7 +151,7 @@ export default function Navigation() {
         <div className="max-w-5xl mx-auto px-6 h-11 flex items-center justify-between text-xs font-medium">
           <div className="flex items-center gap-6">
             {navItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = pathname === item.href || (item.href === '/profile' && pathname === '/onboard');
               return (
                 <Link
                   key={item.href}

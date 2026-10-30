@@ -3,14 +3,14 @@ import './globals.css';
 import Navigation from '@/components/Navigation';
 
 export const metadata: Metadata = {
-  title: 'INBETWEEN — Meet Between Destinations',
+  title: 'INBETWEEN: Meet your someone in between.',
   description:
-    'A minimalist, mobile-first web app for spontaneous connections between travelers at the same airport. Find people for coffee, stories, cowork, or food during spare layover time.',
+    'A friend. A co-founder. A kindred spirit. Or simply someone worth meeting on this big, beautiful planet. Whether you\'re travelling solo, building something, or simply curious about the people around you, there\'s room for an unexpected connection between destinations.',
   keywords: ['airport', 'travel', 'layover', 'meetup', 'connections', 'networking'],
 };
 
 export const viewport: Viewport = {
-  themeColor: '#FAF8F5',
+  themeColor: '#FFFFFF',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -24,7 +24,26 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="bg-sand-50 text-ink-900 antialiased selection:bg-accent-subtle selection:text-ink-900 min-h-screen flex flex-col">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function() {
+              try {
+                var raw = localStorage.getItem('inbetween_app_theme');
+                var theme = raw ? JSON.parse(raw) : 'light';
+                if (theme === 'dark') {
+                  document.documentElement.setAttribute('data-theme', 'dark');
+                } else {
+                  document.documentElement.setAttribute('data-theme', 'light');
+                }
+              } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+              }
+            })();`,
+          }}
+        />
+      </head>
+      <body className="bg-[var(--background)] text-ink-900 antialiased selection:bg-accent-subtle selection:text-ink-900 min-h-screen flex flex-col">
         <Navigation />
         <main className="flex-1 pb-safe-nav md:pb-16">{children}</main>
       </body>

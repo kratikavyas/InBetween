@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import AvatarImage from '@/components/AvatarImage';
 import {
   Inbox,
   Check,
@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   RefreshCw,
   Send,
+  Eye,
 } from 'lucide-react';
 import { MeetupRequest, RequestStatus, UserProfile } from '@/lib/types';
 import {
@@ -28,12 +29,20 @@ import {
 } from '@/lib/storage';
 import { ACTIVITY_META } from '@/components/ActivityPill';
 import ReconnectionModal from '@/components/ReconnectionModal';
+import IncomingRequestModal from '@/components/IncomingRequestModal';
+import ConfirmedMeetupModal from '@/components/ConfirmedMeetupModal';
+import MeetupChatModal from '@/components/MeetupChatModal';
 import { formatAirportTime } from '@/lib/timeUtils';
 
 export default function RequestsPage() {
   const [requests, setRequests] = useState<MeetupRequest[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'accepted' | 'archived'>('all');
+
+  // Modal states
+  const [reviewRequest, setReviewRequest] = useState<MeetupRequest | null>(null);
+  const [confirmedRequest, setConfirmedRequest] = useState<MeetupRequest | null>(null);
+  const [chatRequest, setChatRequest] = useState<MeetupRequest | null>(null);
   const [selectedForReconnection, setSelectedForReconnection] = useState<MeetupRequest | null>(null);
 
   const loadData = () => {
@@ -41,7 +50,7 @@ export default function RequestsPage() {
     setProfile(prof);
 
     let list = getSavedRequests();
-    // If no requests exist yet, generate a realistic incoming demo request so the user can test the workflow!
+    // Pre-seed realistic incoming request if no requests exist so reviewer can test the complete flow immediately
     if (list.length === 0) {
       const demoIncoming: MeetupRequest = {
         id: 'demo-req-elena',
@@ -49,6 +58,11 @@ export default function RequestsPage() {
         fromUserName: 'Elena Vance',
         fromUserPhoto:
           'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
+        fromUserHeadline: 'Architectural journalist & design researcher',
+        fromUserBio:
+          'Heading to Venice for the Architecture Biennale. Big fan of Scandinavian minimalism, brutalist transit hubs, and pour-over Ethiopian beans.',
+        fromUserInterests: ['Architecture', 'Urban Design', 'Coffee Roasting', 'Photography'],
+        fromUserLeaveByTime: new Date(Date.now() + 48 * 60000).toISOString(),
         toUserId: prof?.id || 'current-user',
         toUserName: prof?.name || 'You',
         toUserPhoto:
@@ -111,20 +125,31 @@ export default function RequestsPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleStatusChange = (requestId: string, status: RequestStatus) => {
-    updateMeetupRequestStatus(requestId, status);
+  const handleAcceptRequest = (requestId: string) => {
+    const updated = updateMeetupRequestStatus(requestId, 'accepted');
     loadData();
 
-    // Trigger in-app notification
-    if (status === 'accepted') {
-      addNotification({
-        type: 'request_accepted',
-        title: 'Meetup Accepted!',
-        message: 'Head to the agreed public meeting point. Safe travels!',
-        actionUrl: '/requests',
-        requestId,
-      });
+    addNotification({
+      type: 'request_accepted',
+      title: 'Meetup Accepted!',
+      message: 'Head to the agreed public meeting point. Safe travels!',
+      actionUrl: '/requests',
+      requestId,
+    });
+
+    if (updated) {
+      setConfirmedRequest(updated);
     }
+  };
+
+  const handleDeclineRequest = (requestId: string) => {
+    updateMeetupRequestStatus(requestId, 'declined');
+    loadData();
+  };
+
+  const handleCancelRequest = (requestId: string) => {
+    updateMeetupRequestStatus(requestId, 'cancelled');
+    loadData();
   };
 
   const filteredRequests = requests.filter((r) => {
@@ -244,19 +269,45 @@ export default function RequestsPage() {
 
                 {/* Profile info & proposal */}
                 <div className="flex items-start gap-4">
-                  <div className="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 border border-sand-300">
-                    <Image src={otherPhoto} alt={otherName} fill className="object-cover" />
+                  <div className="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 border border-sand-300 bg-sand-200">
+                    <AvatarImage
+                      src={otherPhoto}
+                      alt={otherName}
+                      name={otherName}
+                      fill
+                      className="object-cover"
+                    />
                   </div>
 
                   <div className="flex-1 min-w-0">
                     <h3 className="font-serif text-lg font-bold text-ink-900 truncate">
                       {otherName}
                     </h3>
-                    <p className="text-xs text-ink-600 font-medium">
-                      Proposed: {req.durationMinutes}m {activityMeta?.label} ({req.format.replace('_', ' ')})
-                    </p>
+                    {(() => {
+                      const activitiesList = (req.activities && req.activities.length > 0)
+                        ? req.activities
+                        : [req.activity];
+                      return (
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          {activitiesList.map((actKey) => {
+                            const meta = ACTIVITY_META[actKey];
+                            return (
+                              <span
+                                key={actKey}
+                                className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-sand-200 text-ink-800 border border-sand-300"
+                              >
+                                {meta?.label || actKey}
+                              </span>
+                            );
+                          })}
+                          <span className="text-[11px] text-ink-500">
+                            • {req.durationMinutes}m ({req.format === 'one_to_one' ? '1:1' : 'Group'})
+                          </span>
+                        </div>
+                      );
+                    })()}
 
-                    <div className="flex items-center gap-1.5 text-xs text-ink-500 mt-1">
+                    <div className="flex items-center gap-1.5 text-xs text-ink-500 mt-1.5">
                       <MapPin className="w-3.5 h-3.5 text-accent shrink-0" />
                       <span className="truncate">{req.suggestedLocation}</span>
                     </div>
@@ -296,21 +347,31 @@ export default function RequestsPage() {
                 {/* Interactive Action Bar depending on status */}
                 <div className="pt-2 border-t border-sand-200 flex flex-wrap items-center justify-between gap-3">
                   {req.status === 'pending' && isIncoming ? (
-                    <div className="flex items-center gap-3 w-full sm:w-auto">
+                    <div className="flex items-center gap-2.5 w-full sm:w-auto">
                       <button
                         type="button"
-                        onClick={() => handleStatusChange(req.id, 'declined')}
-                        className="flex-1 sm:flex-none px-4 py-2 rounded-xl border border-sand-300 text-xs font-medium text-ink-600 hover:text-ink-900 hover:bg-sand-200 transition-colors"
+                        onClick={() => setReviewRequest(req)}
+                        className="px-3.5 py-2 rounded-xl bg-sand-200 hover:bg-sand-300 text-xs font-medium text-ink-900 transition-colors flex items-center gap-1.5"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View Details</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeclineRequest(req.id)}
+                        className="px-3.5 py-2 rounded-xl border border-sand-300 text-xs font-medium text-ink-600 hover:text-ink-900 hover:bg-sand-200 transition-colors"
                       >
                         Decline
                       </button>
+
                       <button
                         type="button"
-                        onClick={() => handleStatusChange(req.id, 'accepted')}
-                        className="flex-1 sm:flex-none px-5 py-2 rounded-xl bg-ink-900 text-sand-50 text-xs font-medium hover:bg-ink-800 transition-colors flex items-center justify-center gap-1.5 shadow-subtle"
+                        onClick={() => handleAcceptRequest(req.id)}
+                        className="px-4 py-2 rounded-xl bg-ink-950 text-sand-50 text-xs font-medium hover:bg-ink-900 transition-colors flex items-center gap-1.5 shadow-subtle"
                       >
                         <Check className="w-3.5 h-3.5" />
-                        <span>Accept Meetup</span>
+                        <span>Accept</span>
                       </button>
                     </div>
                   ) : req.status === 'pending' && !isIncoming ? (
@@ -318,25 +379,41 @@ export default function RequestsPage() {
                       <span>Awaiting {otherName}&apos;s response</span>
                       <button
                         type="button"
-                        onClick={() => handleStatusChange(req.id, 'cancelled')}
+                        onClick={() => handleCancelRequest(req.id)}
                         className="text-xs text-ink-600 hover:text-accent underline font-medium"
                       >
                         Cancel Request
                       </button>
                     </div>
                   ) : req.status === 'accepted' ? (
-                    <div className="flex items-center justify-between w-full">
-                      <div className="flex items-center gap-2 text-xs text-pine font-medium">
-                        <Check className="w-4 h-4" />
-                        <span>Meetup Confirmed • Have a great conversation</span>
-                      </div>
+                    <div className="flex flex-wrap items-center justify-between w-full gap-2">
                       <button
                         type="button"
-                        onClick={() => setSelectedForReconnection(req)}
-                        className="px-3 py-1.5 rounded-xl border border-sand-300 text-xs font-medium text-ink-800 hover:bg-sand-200 transition-colors"
+                        onClick={() => setConfirmedRequest(req)}
+                        className="flex items-center gap-2 text-xs text-pine font-medium hover:underline text-left"
                       >
-                        Stay in Touch
+                        <Check className="w-4 h-4" />
+                        <span>Meetup Confirmed • Click for location &amp; timer</span>
                       </button>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setChatRequest(req)}
+                          className="px-3.5 py-1.5 rounded-xl bg-ink-950 text-sand-50 text-xs font-semibold hover:bg-ink-900 transition-colors flex items-center gap-1.5 shadow-subtle"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>Chat</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedForReconnection(req)}
+                          className="px-3 py-1.5 rounded-xl border border-sand-300 text-xs font-medium text-ink-800 hover:bg-sand-200 transition-colors"
+                        >
+                          Stay in Touch
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div className="flex items-center justify-between w-full text-xs text-ink-500">
@@ -358,7 +435,50 @@ export default function RequestsPage() {
         )}
       </div>
 
-      {/* Reconnection Modal */}
+      {/* Incoming Request Details Modal */}
+      {reviewRequest && (
+        <IncomingRequestModal
+          isOpen={!!reviewRequest}
+          onClose={() => setReviewRequest(null)}
+          request={reviewRequest}
+          onAccept={(id) => handleAcceptRequest(id)}
+          onDecline={(id) => handleDeclineRequest(id)}
+        />
+      )}
+
+      {/* Dedicated Confirmed Meetup Screen / Modal */}
+      {confirmedRequest && (
+        <ConfirmedMeetupModal
+          isOpen={!!confirmedRequest}
+          onClose={() => setConfirmedRequest(null)}
+          request={confirmedRequest}
+          currentUserId={profile?.id || 'current-user'}
+          currentUserName={profile?.name || 'You'}
+          currentUserPhoto={profile?.photos[0]}
+          onCancelMeetup={(id) => handleCancelRequest(id)}
+          onStayInTouch={(req) => setSelectedForReconnection(req)}
+        />
+      )}
+
+      {/* Chat Interface Modal for Confirmed Meetup */}
+      {chatRequest && (
+        <MeetupChatModal
+          isOpen={!!chatRequest}
+          onClose={() => setChatRequest(null)}
+          onBackToMeetup={() => {
+            const cr = chatRequest;
+            setChatRequest(null);
+            setConfirmedRequest(cr);
+          }}
+          request={chatRequest}
+          currentUserId={profile?.id || 'current-user'}
+          currentUserName={profile?.name || 'You'}
+          currentUserPhoto={profile?.photos[0]}
+          onMessageSent={loadData}
+        />
+      )}
+
+      {/* Post-Meetup Reconnection Modal */}
       {selectedForReconnection && (
         <ReconnectionModal
           isOpen={!!selectedForReconnection}
