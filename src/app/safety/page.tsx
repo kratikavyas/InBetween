@@ -88,9 +88,9 @@ export default function SafetyPage() {
 
       {/* Safety Guidance Cards */}
       <div className="space-y-4">
-        <div className="p-5 sm:p-6 bg-sand-100/80 rounded-3xl border border-sand-200/90 space-y-3">
+        <div className="p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs space-y-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-sand-200 flex items-center justify-center text-accent">
+            <div className="w-10 h-10 rounded-2xl bg-sand-100 flex items-center justify-center text-accent border border-sand-200">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
@@ -107,9 +107,9 @@ export default function SafetyPage() {
           </p>
         </div>
 
-        <div className="p-5 sm:p-6 bg-sand-100/80 rounded-3xl border border-sand-200/90 space-y-3">
+        <div className="p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs space-y-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-sand-200 flex items-center justify-center text-accent">
+            <div className="w-10 h-10 rounded-2xl bg-sand-100 flex items-center justify-center text-accent border border-sand-200">
               <EyeOff className="w-5 h-5" />
             </div>
             <div>
@@ -126,9 +126,9 @@ export default function SafetyPage() {
           </p>
         </div>
 
-        <div className="p-5 sm:p-6 bg-sand-100/80 rounded-3xl border border-sand-200/90 space-y-3">
+        <div className="p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs space-y-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-sand-200 flex items-center justify-center text-accent">
+            <div className="w-10 h-10 rounded-2xl bg-sand-100 flex items-center justify-center text-accent border border-sand-200">
               <Plane className="w-5 h-5 rotate-45" />
             </div>
             <div>

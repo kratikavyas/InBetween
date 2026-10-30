@@ -159,18 +159,9 @@ export function addChatMessage(requestId: string, message: ChatMessage): void {
   saveRequests(next);
 }
 
-// In-App Notifications
+// In-App Notifications — Real records only, never fake
 export function getSavedNotifications(): InAppNotification[] {
-  return safeGetItem<InAppNotification[]>(STORAGE_KEYS.NOTIFICATIONS, [
-    {
-      id: 'welcome-notification',
-      type: 'session_expiring',
-      title: 'Welcome to INBETWEEN',
-      message: 'Set your flight departure & leave-by time to discover travelers around you.',
-      timestamp: new Date().toISOString(),
-      read: false,
-    },
-  ]);
+  return safeGetItem<InAppNotification[]>(STORAGE_KEYS.NOTIFICATIONS, []);
 }
 
 export function saveNotifications(notifications: InAppNotification[]): void {
@@ -192,6 +183,16 @@ export function markNotificationAsRead(id: string): void {
   const current = getSavedNotifications();
   const next = current.map((n) => (n.id === id ? { ...n, read: true } : n));
   saveNotifications(next);
+}
+
+export function markAllNotificationsAsRead(): void {
+  const current = getSavedNotifications();
+  const next = current.map((n) => ({ ...n, read: true }));
+  saveNotifications(next);
+}
+
+export function clearAllNotifications(): void {
+  saveNotifications([]);
 }
 
 // Notification Settings

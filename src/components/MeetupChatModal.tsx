@@ -14,7 +14,7 @@ import {
   Info,
 } from 'lucide-react';
 import { MeetupRequest, ChatMessage } from '@/lib/types';
-import { getChatMessages, addChatMessage } from '@/lib/storage';
+import { getChatMessages, addChatMessage, addNotification } from '@/lib/storage';
 import { formatAirportTime } from '@/lib/timeUtils';
 
 interface MeetupChatModalProps {
@@ -107,6 +107,15 @@ export default function MeetupChatModal({
       addChatMessage(request.id, replyMsg);
       setMessages((prev) => [...prev, replyMsg]);
       setIsTyping(false);
+
+      addNotification({
+        type: 'message_received',
+        title: `Message from ${partnerName}`,
+        message: replyText,
+        actionUrl: '/requests',
+        requestId: request.id,
+      });
+
       if (onMessageSent) onMessageSent();
     }, 1300);
   };

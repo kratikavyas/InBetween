@@ -121,7 +121,7 @@ export interface MeetupRequest {
 
 export interface InAppNotification {
   id: string;
-  type: 'request_received' | 'request_accepted' | 'request_declined' | 'gate_reminder' | 'session_expiring';
+  type: 'request_received' | 'request_accepted' | 'request_declined' | 'gate_reminder' | 'session_expiring' | 'message_received';
   title: string;
   message: string;
   timestamp: string;

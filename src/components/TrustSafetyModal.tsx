@@ -65,10 +65,10 @@ export default function TrustSafetyModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/40 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-sand-50 border border-sand-300 rounded-3xl max-w-lg w-full p-6 shadow-modal relative">
+      <div className="bg-white border border-sand-200 rounded-3xl max-w-lg w-full p-6 shadow-modal relative">
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 text-ink-400 hover:text-ink-800 rounded-full hover:bg-sand-200 transition-colors"
+          className="absolute top-5 right-5 p-2 text-ink-400 hover:text-ink-800 rounded-full hover:bg-sand-100 transition-colors"
         >
           <X className="w-5 h-5" />
         </button>

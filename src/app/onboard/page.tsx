@@ -297,20 +297,128 @@ export default function OnboardPage() {
 
       {/* Page Title */}
       <div className="space-y-1">
-        <span className="text-xs font-mono uppercase tracking-wider text-ink-400">
+        <span className="text-[11px] font-mono uppercase tracking-widest text-ink-500 font-semibold block">
           {isEditing ? 'Account Profile' : 'Step 1 of 2'}
         </span>
-        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-ink-950">
-          {isEditing ? 'Edit Traveler Profile' : 'Create Your Profile'}
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-ink-950 tracking-tight">
+          {isEditing ? 'Your Traveler Profile' : 'Create Your Profile'}
         </h1>
         <p className="text-xs sm:text-sm text-ink-600 leading-relaxed">
-          Tell fellow layover travelers a bit about yourself and what topics you enjoy exploring.
+          How fellow layover travelers see you across airport concourses.
         </p>
+      </div>
+
+      {/* LIVE TRAVELER PROFILE CARD PREVIEW */}
+      <div className="bg-white rounded-3xl border border-sand-300/90 shadow-subtle p-5 sm:p-6 space-y-4 relative overflow-hidden">
+        {/* Subtle passport stamp accent */}
+        <div className="absolute top-3 right-4 opacity-15 pointer-events-none select-none font-mono text-[9px] uppercase tracking-widest border border-dashed border-ink-900 rounded p-1.5 rotate-6 hidden sm:block">
+          INBETWEEN ID • AUTHENTICATED
+        </div>
+
+        <div className="flex items-center justify-between border-b border-sand-200 pb-3">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-accent font-bold bg-sand-100 px-2 py-0.5 rounded-md">
+              Traveler Profile Card
+            </span>
+            <span className="text-xs text-ink-400 font-mono hidden xs:inline">• Live Preview</span>
+          </div>
+
+          {/* Verification Pill */}
+          {verificationStatus === 'verified' ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-pine bg-pine/10 border border-pine/30 px-2.5 py-0.5 rounded-full">
+              <CheckCircle2 className="w-3 h-3" />
+              <span>Verified Identity</span>
+            </span>
+          ) : verificationStatus === 'pending' ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-800 bg-sand-200 border border-sand-300 px-2.5 py-0.5 rounded-full">
+              <Clock className="w-3 h-3 text-accent animate-spin" />
+              <span>Verification Pending</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowVerificationModal(true)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-700 bg-sand-100 hover:bg-sand-200 border border-sand-300 px-2.5 py-0.5 rounded-full transition-colors"
+            >
+              <ShieldAlert className="w-3 h-3 text-ink-400" />
+              <span>Get Verified &rarr;</span>
+            </button>
+          )}
+        </div>
+
+        {/* Card Main Body */}
+        <div className="flex items-start gap-4">
+          <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden shrink-0 border border-sand-300 bg-sand-100 shadow-2xs">
+            <AvatarImage
+              src={photos[0]}
+              alt={name || 'Profile'}
+              name={name || 'Profile'}
+              fill
+              className="object-cover"
+            />
+          </div>
+
+          <div className="flex-1 min-w-0 space-y-1">
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink-950 truncate">
+              {name || 'Your Name'}
+            </h2>
+            <p className="text-xs sm:text-sm text-ink-600 font-medium line-clamp-1">
+              {headline || 'Your one-line travel headline'}
+            </p>
+
+            {(travelingFrom || flyingTo) && (
+              <div className="flex items-center gap-1.5 text-xs text-ink-500 font-mono pt-0.5">
+                <Plane className="w-3 h-3 text-ink-400 rotate-45 shrink-0" />
+                <span className="truncate">
+                  {travelingFrom && travelingFrom}
+                  {travelingFrom && flyingTo && ' → '}
+                  {flyingTo && flyingTo}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Bio Quote */}
+        <p className="text-xs sm:text-sm text-ink-700 leading-relaxed bg-sand-50 p-3 rounded-2xl border border-sand-200/80 italic">
+          &ldquo;{bio || 'What brings you through the airport? What are you curious to discuss?'}&rdquo;
+        </p>
+
+        {/* Interests */}
+        {selectedInterests.length > 0 && (
+          <div className="space-y-1.5 pt-1">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-ink-400 font-semibold block">
+              Interests &amp; Topics
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {selectedInterests.map((interest) => (
+                <span
+                  key={interest}
+                  className="text-xs px-2.5 py-0.5 rounded-full bg-sand-100 text-ink-800 border border-sand-200"
+                >
+                  {interest}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Meetup Activities */}
+        <div className="space-y-1.5 pt-1 border-t border-sand-200/80">
+          <span className="text-[10px] font-mono uppercase tracking-widest text-ink-400 font-semibold block">
+            Meetup Intentions
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {preferredActivities.map((act) => (
+              <ActivityPill key={act} activity={act} size="sm" />
+            ))}
+          </div>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Photos Section */}
-        <div className="space-y-4 p-5 sm:p-6 bg-sand-100/80 rounded-3xl border border-sand-200">
+        <div className="space-y-4 p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs">
           <div>
             <div className="flex items-center justify-between">
               <label className="text-xs font-mono uppercase tracking-wider text-ink-700 font-semibold">
@@ -456,7 +564,7 @@ export default function OnboardPage() {
                       : verificationStatus === 'pending'
                       ? 'Selfie submitted. Awaiting biometric liveness analysis from the verification provider.'
                       : verificationStatus === 'unsuccessful'
-                      ? 'Automated check was inconclusive. You can retry with better lighting or request manual review.'
+                      ? 'Automated check was inconclusive. You can retry with better lighting or a clearer front-facing selfie.'
                       : 'Uploading a photo does not verify identity. Take a live selfie to compare with your profile photo.'}
                   </p>
                 </div>
@@ -485,23 +593,14 @@ export default function OnboardPage() {
                     Check status
                   </button>
                 ) : verificationStatus === 'unsuccessful' ? (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowVerificationModal(true)}
-                      className="px-3 py-1.5 rounded-xl bg-ink-950 text-sand-50 hover:bg-ink-900 text-xs font-semibold transition-colors flex items-center gap-1"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Retry</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowVerificationModal(true)}
-                      className="px-3 py-1.5 rounded-xl border border-sand-300 hover:bg-sand-200 text-xs font-medium text-ink-800 transition-colors"
-                    >
-                      Manual review
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowVerificationModal(true)}
+                    className="px-3.5 py-1.5 rounded-xl bg-ink-950 text-sand-50 hover:bg-ink-900 text-xs font-semibold transition-colors flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Retry Verification</span>
+                  </button>
                 ) : (
                   <button
                     type="button"
@@ -569,7 +668,7 @@ export default function OnboardPage() {
         </div>
 
         {/* Travel Context (Optional) */}
-        <div className="p-5 sm:p-6 bg-sand-100/70 rounded-3xl border border-sand-200 space-y-4">
+        <div className="p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs space-y-4">
           <div className="flex items-center gap-2">
             <Plane className="w-4 h-4 text-accent rotate-45" />
             <h3 className="font-serif text-base font-semibold text-ink-900">

@@ -13,6 +13,7 @@ import {
   Send,
   Plane,
   Info,
+  MessageSquare,
 } from 'lucide-react';
 import { InAppNotification, NotificationSettings } from '@/lib/types';
 import {
@@ -116,7 +117,14 @@ export default function NotificationCenter() {
         const next = { ...settings, browserPushOptIn: true };
         setSettings(next);
         saveNotificationSettings(next);
-        setTestNotificationFeedback('Permission granted! You can now send a test notification.');
+
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker
+            .register('/sw.js')
+            .catch((err) => console.warn('[ServiceWorker Error]:', err));
+        }
+
+        setTestNotificationFeedback('Permission granted! Service worker active for notifications.');
         setTimeout(() => setTestNotificationFeedback(null), 4000);
       } else if (res === 'denied') {
         setTestNotificationFeedback('Permission was denied in your browser settings.');
@@ -390,6 +398,10 @@ export default function NotificationCenter() {
                         ) : n.type === 'request_accepted' ? (
                           <div className="w-7 h-7 rounded-full bg-pine/15 text-pine flex items-center justify-center">
                             <Check className="w-3.5 h-3.5" />
+                          </div>
+                        ) : n.type === 'message_received' ? (
+                          <div className="w-7 h-7 rounded-full bg-sand-200 text-ink-900 flex items-center justify-center">
+                            <MessageSquare className="w-3.5 h-3.5 text-accent" />
                           </div>
                         ) : (
                           <div className="w-7 h-7 rounded-full bg-sand-200 text-ink-700 flex items-center justify-center">

@@ -13,12 +13,14 @@ import {
   Sparkles,
   Search,
   Sliders,
+  Timer,
+  ChevronDown,
 } from 'lucide-react';
 import { MAJOR_AIRPORTS, getAirportByCode } from '@/lib/airports';
-import { MeetupActivity, MeetupFormat, MeetupDurationMinutes, AvailabilitySession } from '@/lib/types';
+import { MeetupActivity, MeetupFormat, AvailabilitySession } from '@/lib/types';
 import { getSavedProfile, getSavedSession, saveSession } from '@/lib/storage';
 import { ACTIVITY_META } from '@/components/ActivityPill';
-import { formatAirportTimeWithZone, formatAirportTime } from '@/lib/timeUtils';
+import { formatAirportTimeWithZone } from '@/lib/timeUtils';
 
 type AvailabilityMode = 'now' | 'schedule';
 
@@ -33,7 +35,7 @@ export default function AvailabilityPage() {
   const [airportSearch, setAirportSearch] = useState('');
   const [showAirportDropdown, setShowAirportDropdown] = useState(false);
 
-  // Flight times
+  // Flight times setup
   const now = new Date();
   const defaultDeparture = new Date(now.getTime() + 90 * 60000);
   const defaultLeaveBy = new Date(now.getTime() + 50 * 60000);
@@ -46,7 +48,11 @@ export default function AvailabilityPage() {
 
   // Immediate mode states
   const [leavePreset, setLeavePreset] = useState<number | 'custom'>(50);
-  const [customLeaveMinutes, setCustomLeaveMinutes] = useState<number>(50);
+  
+  // Separate Hours and Minutes for custom Leave-By buffer
+  const [leaveHoursInput, setLeaveHoursInput] = useState<string>('0');
+  const [leaveMinutesInput, setLeaveMinutesInput] = useState<string>('50');
+  const [leaveInputError, setLeaveInputError] = useState<string | null>(null);
 
   // Schedule in advance states
   const tomorrowStart = new Date(now.getTime() + 24 * 60 * 60000);
@@ -60,9 +66,11 @@ export default function AvailabilityPage() {
   const [departureString, setDepartureString] = useState(formatForInput(defaultDeparture));
   const [leaveByString, setLeaveByString] = useState(formatForInput(defaultLeaveBy));
 
-  // Meetup Duration
+  // Meetup Duration: Presets (10, 20, 30) or Custom with separate Hours and Minutes
   const [durationPreset, setDurationPreset] = useState<number | 'custom'>(20);
-  const [customDuration, setCustomDuration] = useState<number>(20);
+  const [durationHoursInput, setDurationHoursInput] = useState<string>('0');
+  const [durationMinutesInput, setDurationMinutesInput] = useState<string>('20');
+  const [durationInputError, setDurationInputError] = useState<string | null>(null);
 
   // Activities & Preferences
   const [selectedActivities, setSelectedActivities] = useState<MeetupActivity[]>([
@@ -112,7 +120,10 @@ export default function AvailabilityPage() {
         setDurationPreset(session.desiredDuration);
       } else {
         setDurationPreset('custom');
-        setCustomDuration(session.desiredDuration);
+        const h = Math.floor(session.desiredDuration / 60);
+        const m = session.desiredDuration % 60;
+        setDurationHoursInput(h.toString());
+        setDurationMinutesInput(m.toString());
       }
 
       setSelectedActivities(session.activities);
@@ -129,8 +140,15 @@ export default function AvailabilityPage() {
       a.name.toLowerCase().includes(airportSearch.toLowerCase())
   );
 
+  // Parse custom duration hours & minutes
+  const getCustomDurationTotal = (): number => {
+    const h = parseInt(durationHoursInput, 10) || 0;
+    const m = parseInt(durationMinutesInput, 10) || 0;
+    return h * 60 + m;
+  };
+
   // Active duration number
-  const effectiveDuration = durationPreset === 'custom' ? customDuration : durationPreset;
+  const effectiveDuration = durationPreset === 'custom' ? getCustomDurationTotal() : durationPreset;
 
   // Active date objects based on mode
   const isScheduled = mode === 'schedule';
@@ -153,6 +171,12 @@ export default function AvailabilityPage() {
   // Quick preset buttons for "Now" mode
   const setQuickLeaveBy = (minutesFromNow: number) => {
     setLeavePreset(minutesFromNow);
+    const h = Math.floor(minutesFromNow / 60);
+    const m = minutesFromNow % 60;
+    setLeaveHoursInput(h.toString());
+    setLeaveMinutesInput(m.toString());
+    setLeaveInputError(null);
+
     const targetLeave = new Date(Date.now() + minutesFromNow * 60000);
     const targetDep = new Date(Date.now() + (minutesFromNow + 40) * 60000);
     setLeaveByString(formatForInput(targetLeave));
@@ -160,20 +184,96 @@ export default function AvailabilityPage() {
     setValidationError(null);
   };
 
-  const handleCustomLeaveMinutesChange = (mins: number) => {
-    const val = Math.max(10, Math.min(600, mins || 10));
-    setCustomLeaveMinutes(val);
+  // Custom Leave-By hours/minutes input handlers
+  const handleLeaveTimeChange = (newHoursStr: string, newMinutesStr: string) => {
+    setLeaveHoursInput(newHoursStr);
+    setLeaveMinutesInput(newMinutesStr);
     setLeavePreset('custom');
-    const targetLeave = new Date(Date.now() + val * 60000);
-    const targetDep = new Date(Date.now() + (val + 40) * 60000);
+
+    const h = parseInt(newHoursStr, 10);
+    const m = parseInt(newMinutesStr, 10);
+
+    // Validate empty or NaN
+    if (newHoursStr.trim() === '' && newMinutesStr.trim() === '') {
+      setLeaveInputError('Please enter hours and minutes.');
+      return;
+    }
+
+    const safeH = isNaN(h) ? 0 : h;
+    const safeM = isNaN(m) ? 0 : m;
+
+    if (safeH < 0 || safeM < 0) {
+      setLeaveInputError('Hours and minutes cannot be negative.');
+      return;
+    }
+
+    if (safeM >= 60) {
+      setLeaveInputError('Minutes must be between 0 and 59.');
+      return;
+    }
+
+    const totalMins = safeH * 60 + safeM;
+
+    if (totalMins < 10) {
+      setLeaveInputError('Minimum leave-by buffer is 10 minutes.');
+      return;
+    }
+
+    if (totalMins > 720) {
+      setLeaveInputError('Leave-by buffer cannot exceed 12 hours (720 minutes).');
+      return;
+    }
+
+    setLeaveInputError(null);
+    setValidationError(null);
+
+    // Apply valid time
+    const targetLeave = new Date(Date.now() + totalMins * 60000);
+    const targetDep = new Date(Date.now() + (totalMins + 40) * 60000);
     setLeaveByString(formatForInput(targetLeave));
     setDepartureString(formatForInput(targetDep));
-    setValidationError(null);
   };
 
-  const handleCustomDurationChange = (mins: number) => {
-    const val = Math.max(5, Math.min(120, mins || 5));
-    setCustomDuration(val);
+  // Custom Duration hours/minutes input handlers
+  const handleDurationTimeChange = (newHoursStr: string, newMinutesStr: string) => {
+    setDurationHoursInput(newHoursStr);
+    setDurationMinutesInput(newMinutesStr);
+    setDurationPreset('custom');
+
+    if (newHoursStr.trim() === '' && newMinutesStr.trim() === '') {
+      setDurationInputError('Please enter hours and minutes.');
+      return;
+    }
+
+    const h = parseInt(newHoursStr, 10);
+    const m = parseInt(newMinutesStr, 10);
+
+    const safeH = isNaN(h) ? 0 : h;
+    const safeM = isNaN(m) ? 0 : m;
+
+    if (safeH < 0 || safeM < 0) {
+      setDurationInputError('Duration cannot be negative.');
+      return;
+    }
+
+    if (safeM >= 60) {
+      setDurationInputError('Minutes must be between 0 and 59.');
+      return;
+    }
+
+    const total = safeH * 60 + safeM;
+
+    if (total < 5) {
+      setDurationInputError('Minimum meetup duration is 5 minutes.');
+      return;
+    }
+
+    if (total > 180) {
+      setDurationInputError('Maximum meetup duration is 3 hours (180 minutes).');
+      return;
+    }
+
+    setDurationInputError(null);
     setValidationError(null);
   };
 
@@ -189,6 +289,25 @@ export default function AvailabilityPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Check custom leave-by errors
+    if (leavePreset === 'custom' && leaveInputError) {
+      setValidationError(leaveInputError);
+      return;
+    }
+
+    // Check custom duration errors
+    if (durationPreset === 'custom') {
+      if (durationInputError) {
+        setValidationError(durationInputError);
+        return;
+      }
+      const totalDur = getCustomDurationTotal();
+      if (totalDur < 5 || totalDur > 180) {
+        setValidationError('Meetup duration must be between 5 and 180 minutes.');
+        return;
+      }
+    }
 
     if (isNaN(effectiveLeave.getTime()) || isNaN(effectiveDep.getTime())) {
       setValidationError('Please specify valid flight and leave-by times.');
@@ -228,11 +347,6 @@ export default function AvailabilityPage() {
       }
     }
 
-    if (effectiveDuration < 5 || effectiveDuration > 120) {
-      setValidationError('Meetup duration must be between 5 and 120 minutes.');
-      return;
-    }
-
     setValidationError(null);
 
     const profile = getSavedProfile();
@@ -265,31 +379,30 @@ export default function AvailabilityPage() {
 
     setTimeout(() => {
       if (isFutureStart) {
-        // Return to dashboard so user can see their scheduled card
         router.push('/');
       } else {
         router.push('/discover');
       }
-    }, 600);
+    }, 500);
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-16 space-y-8">
-      {/* Title */}
-      <div className="space-y-1">
-        <span className="text-xs font-mono uppercase tracking-wider text-accent font-semibold">
-          Time-Aware Availability
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-20 space-y-8">
+      {/* Editorial Title */}
+      <div className="space-y-1.5">
+        <span className="text-[11px] font-mono uppercase tracking-widest text-ink-500 font-semibold block">
+          Layover Availability
         </span>
-        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-ink-950">
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-ink-950 tracking-tight">
           Where &amp; When Are You?
         </h1>
-        <p className="text-xs sm:text-sm text-ink-600 leading-relaxed">
-          Set up immediate layover availability or schedule a connection session in advance.
+        <p className="text-xs sm:text-sm text-ink-600 leading-relaxed max-w-lg">
+          Set up immediate layover availability or schedule a connection session in advance. Times are matched precisely so you never miss a flight.
         </p>
       </div>
 
       {/* Mode Switcher Tabs */}
-      <div className="grid grid-cols-2 p-1 bg-sand-150 rounded-2xl border border-sand-200">
+      <div className="grid grid-cols-2 p-1.5 bg-sand-100 rounded-2xl border border-sand-200">
         <button
           type="button"
           onClick={() => {
@@ -320,27 +433,26 @@ export default function AvailabilityPage() {
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* Airport Selection */}
-        <div className="p-5 sm:p-6 bg-sand-100/70 rounded-3xl border border-sand-200 space-y-4">
-          <label className="text-xs font-mono uppercase tracking-wider text-ink-700 font-semibold flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-accent" />
-              Airport Hub
+      <form onSubmit={handleSubmit} className="space-y-7">
+        {/* Section 1: Airport Hub */}
+        <div className="p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between border-b border-sand-200/80 pb-2.5">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-accent font-bold bg-sand-100 px-2 py-0.5 rounded-md">
+              01 • Airport Hub
             </span>
-            <span className="text-ink-400 font-normal normal-case">
-              {selectedAirport.timezone}
+            <span className="text-xs text-ink-500 font-mono">
+              Local Timezone: {selectedAirport.timezone}
             </span>
-          </label>
+          </div>
 
           <div className="relative">
             <button
               type="button"
               onClick={() => setShowAirportDropdown(!showAirportDropdown)}
-              className="w-full p-4 bg-sand-50 border border-sand-300 rounded-2xl text-left flex items-center justify-between hover:border-ink-900 transition-colors shadow-subtle"
+              className="w-full p-4 bg-sand-50/80 border border-sand-300 rounded-2xl text-left flex items-center justify-between hover:border-ink-900 transition-colors shadow-2xs"
             >
               <div className="flex items-center gap-3">
-                <span className="font-mono text-xl sm:text-2xl font-bold text-ink-950 px-2.5 py-1 bg-sand-200 rounded-xl">
+                <span className="font-mono text-xl sm:text-2xl font-bold text-ink-950 px-3 py-1 bg-sand-200 rounded-xl">
                   {selectedAirport.code}
                 </span>
                 <div>
@@ -352,19 +464,19 @@ export default function AvailabilityPage() {
                   </div>
                 </div>
               </div>
-              <span className="text-xs text-ink-500 underline ml-2 shrink-0">Change</span>
+              <span className="text-xs text-ink-600 font-medium underline ml-2 shrink-0">Change</span>
             </button>
 
             {showAirportDropdown && (
-              <div className="absolute top-full left-0 right-0 mt-2 bg-sand-50 border border-sand-300 rounded-2xl shadow-modal z-30 p-3 space-y-2 max-h-72 overflow-y-auto">
+              <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-sand-300 rounded-2xl shadow-modal z-30 p-3 space-y-2 max-h-72 overflow-y-auto">
                 <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-3 text-ink-400" />
+                  <Search className="w-4 h-4 absolute left-3 top-2.5 text-ink-400" />
                   <input
                     type="text"
                     value={airportSearch}
                     onChange={(e) => setAirportSearch(e.target.value)}
                     placeholder="Search airport code or city..."
-                    className="w-full pl-9 pr-3 py-2 bg-sand-100 border border-sand-200 rounded-xl text-xs sm:text-sm text-ink-900 focus:outline-none focus:ring-1 focus:ring-ink-900"
+                    className="w-full pl-9 pr-3 py-2 bg-sand-50 border border-sand-200 rounded-xl text-xs sm:text-sm text-ink-900 focus:outline-none focus:ring-1 focus:ring-ink-900"
                   />
                 </div>
 
@@ -377,7 +489,7 @@ export default function AvailabilityPage() {
                         setSelectedAirportCode(airport.code);
                         setShowAirportDropdown(false);
                       }}
-                      className="w-full text-left py-2.5 px-3 hover:bg-sand-200/80 rounded-xl transition-colors flex items-center justify-between"
+                      className="w-full text-left py-2.5 px-3 hover:bg-sand-100 rounded-xl transition-colors flex items-center justify-between"
                     >
                       <div>
                         <span className="font-mono font-bold text-ink-950 mr-2">
@@ -397,23 +509,21 @@ export default function AvailabilityPage() {
           </div>
         </div>
 
-        {/* Schedule & Buffers based on Mode */}
+        {/* Section 2: Time Windows & Buffers */}
         {mode === 'now' ? (
           /* RIGHT NOW MODE */
-          <div className="p-5 sm:p-6 bg-sand-100/70 rounded-3xl border border-sand-200 space-y-5">
-            <div>
-              <h3 className="font-serif text-lg font-semibold text-ink-950">
-                Current Layover &amp; Gate Buffer
-              </h3>
-              <p className="text-xs text-ink-600 mt-0.5">
-                Set when you need to walk to your gate so you are never rushed.
-              </p>
+          <div className="p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs space-y-5">
+            <div className="flex items-center justify-between border-b border-sand-200/80 pb-2.5">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-accent font-bold bg-sand-100 px-2 py-0.5 rounded-md">
+                02 • Layover Window &amp; Gate Buffer
+              </span>
+              <span className="text-xs text-ink-500 font-mono">Real-Time Transit</span>
             </div>
 
             {/* Presets + Custom Option */}
-            <div className="space-y-2">
+            <div className="space-y-3">
               <span className="text-[11px] font-mono uppercase tracking-wider text-ink-500 block">
-                Leave In Buffer (Minutes from Now):
+                Leave In Buffer (Quick Presets or Custom):
               </span>
               <div className="flex flex-wrap gap-2">
                 {[25, 45, 60, 90].map((mins) => (
@@ -423,8 +533,8 @@ export default function AvailabilityPage() {
                     onClick={() => setQuickLeaveBy(mins)}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                       leavePreset === mins
-                        ? 'bg-ink-950 text-sand-50 border-ink-950'
-                        : 'bg-sand-200 hover:bg-sand-300 border-sand-300 text-ink-800'
+                        ? 'bg-ink-950 text-sand-50 border-ink-950 shadow-2xs'
+                        : 'bg-sand-100 hover:bg-sand-200 border-sand-200 text-ink-800'
                     }`}
                   >
                     Leave in {mins}m
@@ -432,39 +542,70 @@ export default function AvailabilityPage() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => setLeavePreset('custom')}
+                  onClick={() => {
+                    setLeavePreset('custom');
+                    handleLeaveTimeChange(leaveHoursInput, leaveMinutesInput);
+                  }}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors flex items-center gap-1.5 ${
                     leavePreset === 'custom'
-                      ? 'bg-ink-950 text-sand-50 border-ink-950'
-                      : 'bg-sand-200 hover:bg-sand-300 border-sand-300 text-ink-800'
+                      ? 'bg-ink-950 text-sand-50 border-ink-950 shadow-2xs'
+                      : 'bg-sand-100 hover:bg-sand-200 border-sand-200 text-ink-800'
                   }`}
                 >
                   <Sliders className="w-3 h-3" />
-                  <span>Custom Minutes</span>
+                  <span>Custom Hours &amp; Mins</span>
                 </button>
               </div>
 
+              {/* Separate Hours and Minutes Inputs for Leave-by Buffer */}
               {leavePreset === 'custom' && (
-                <div className="pt-2 p-3 bg-sand-50 rounded-2xl border border-sand-300 flex items-center gap-3">
-                  <span className="text-xs text-ink-600 font-medium whitespace-nowrap">
-                    Leave in:
-                  </span>
-                  <input
-                    type="number"
-                    min={10}
-                    max={600}
-                    step={5}
-                    value={customLeaveMinutes}
-                    onChange={(e) => handleCustomLeaveMinutesChange(parseInt(e.target.value, 10))}
-                    className="w-24 px-3 py-1.5 bg-sand-100 border border-sand-300 rounded-xl text-xs sm:text-sm font-semibold text-ink-900 focus:outline-none focus:ring-1 focus:ring-ink-900"
-                  />
-                  <span className="text-xs text-ink-500">minutes from now</span>
+                <div className="p-4 bg-sand-50 rounded-2xl border border-sand-300/80 space-y-2 animate-in fade-in duration-150">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-xs font-medium text-ink-800 whitespace-nowrap">
+                      Leave in:
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min="0"
+                        max="12"
+                        placeholder="0"
+                        value={leaveHoursInput}
+                        onChange={(e) => handleLeaveTimeChange(e.target.value, leaveMinutesInput)}
+                        className="w-16 px-2.5 py-1.5 bg-white border border-sand-300 rounded-xl text-center text-sm font-mono font-bold text-ink-950 focus:outline-none focus:ring-1 focus:ring-ink-900"
+                      />
+                      <span className="text-xs text-ink-500 font-medium">hrs</span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min="0"
+                        max="59"
+                        step="5"
+                        placeholder="0"
+                        value={leaveMinutesInput}
+                        onChange={(e) => handleLeaveTimeChange(leaveHoursInput, e.target.value)}
+                        className="w-16 px-2.5 py-1.5 bg-white border border-sand-300 rounded-xl text-center text-sm font-mono font-bold text-ink-950 focus:outline-none focus:ring-1 focus:ring-ink-900"
+                      />
+                      <span className="text-xs text-ink-500 font-medium">mins</span>
+                    </div>
+
+                    <span className="text-xs text-ink-600 bg-sand-200 px-2.5 py-1 rounded-lg font-mono">
+                      = {(parseInt(leaveHoursInput, 10) || 0) * 60 + (parseInt(leaveMinutesInput, 10) || 0)} minutes total
+                    </span>
+                  </div>
+
+                  {leaveInputError && (
+                    <p className="text-xs text-accent font-medium">{leaveInputError}</p>
+                  )}
                 </div>
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
+            {/* Clear visual distinction between Leave-By and Flight Departure */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div className="p-4 rounded-2xl border border-sand-200 bg-sand-50/70 space-y-1.5">
                 <label className="text-xs font-mono uppercase tracking-wider text-ink-700 font-semibold flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-accent" />
                   <span>Personal Leave-By Time *</span>
@@ -478,11 +619,14 @@ export default function AvailabilityPage() {
                     setLeavePreset('custom');
                     setValidationError(null);
                   }}
-                  className="w-full px-3.5 py-2.5 bg-sand-50 border border-sand-300 rounded-xl text-ink-900 text-xs sm:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ink-900"
+                  className="w-full px-3.5 py-2 bg-white border border-sand-300 rounded-xl text-ink-900 text-xs sm:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ink-900"
                 />
+                <span className="text-[11px] text-ink-500 block">
+                  When you must wrap up and start heading to your departure gate.
+                </span>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="p-4 rounded-2xl border border-sand-200 bg-sand-50/70 space-y-1.5">
                 <label className="text-xs font-mono uppercase tracking-wider text-ink-700 font-semibold flex items-center gap-1.5">
                   <Plane className="w-3.5 h-3.5 text-ink-500 rotate-45" />
                   <span>Flight Departure Time *</span>
@@ -495,16 +639,19 @@ export default function AvailabilityPage() {
                     setDepartureString(e.target.value);
                     setValidationError(null);
                   }}
-                  className="w-full px-3.5 py-2.5 bg-sand-50 border border-sand-300 rounded-xl text-ink-900 text-xs sm:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ink-900"
+                  className="w-full px-3.5 py-2 bg-white border border-sand-300 rounded-xl text-ink-900 text-xs sm:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ink-900"
                 />
+                <span className="text-[11px] text-ink-500 block">
+                  Flight takeoff time printed on your boarding pass.
+                </span>
               </div>
             </div>
 
-            {/* Live Preview Box */}
-            <div className="p-4 bg-sand-50 rounded-2xl border border-sand-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            {/* Live Status Calculation Strip */}
+            <div className="p-4 bg-sand-50 rounded-2xl border border-sand-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div>
                 <span className="font-semibold text-ink-900 block">
-                  Usable Airport Meetup Window:
+                  Usable Meetup Window:
                 </span>
                 <span className={`text-sm font-bold font-mono ${remainingMinutesUntilLeave < 15 ? 'text-accent' : 'text-pine'}`}>
                   {remainingMinutesUntilLeave > 0 ? `${remainingMinutesUntilLeave} minutes remaining` : 'Expired or in past'}
@@ -514,26 +661,26 @@ export default function AvailabilityPage() {
               <div className="text-left sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-sand-200">
                 <span className="text-ink-500 block">Gate Walk Buffer:</span>
                 <span className="font-semibold text-ink-800">
-                  {gateBufferMinutes > 0 ? `${gateBufferMinutes}m before flight` : '0m'}
+                  {gateBufferMinutes > 0 ? `${gateBufferMinutes}m before flight takeoff` : '0m buffer'}
                 </span>
               </div>
             </div>
           </div>
         ) : (
           /* SCHEDULE IN ADVANCE MODE */
-          <div className="p-5 sm:p-6 bg-sand-100/70 rounded-3xl border border-sand-200 space-y-5">
+          <div className="p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs space-y-5">
             <div>
               <div className="flex items-center gap-2 text-ink-950 font-serif font-semibold text-lg">
                 <Calendar className="w-5 h-5 text-accent" />
                 <span>Schedule Upcoming Connection</span>
               </div>
-              <p className="text-xs text-ink-600 mt-0.5">
+              <p className="text-xs text-ink-500 mt-0.5">
                 Set a future layover date and time. Your profile will become discoverable only when your scheduled start arrives.
               </p>
             </div>
 
             <div className="space-y-4">
-              <div className="space-y-1.5">
+              <div className="p-4 rounded-2xl border border-sand-200 bg-sand-50/70 space-y-1.5">
                 <label className="text-xs font-mono uppercase tracking-wider text-ink-700 font-semibold flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-accent" />
                   <span>Layover Start Time (Arrival / Transit In) *</span>
@@ -546,12 +693,12 @@ export default function AvailabilityPage() {
                     setScheduleStartString(e.target.value);
                     setValidationError(null);
                   }}
-                  className="w-full px-3.5 py-2.5 bg-sand-50 border border-sand-300 rounded-xl text-ink-900 text-xs sm:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ink-900"
+                  className="w-full px-3.5 py-2 bg-white border border-sand-300 rounded-xl text-ink-900 text-xs sm:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ink-900"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+                <div className="p-4 rounded-2xl border border-sand-200 bg-sand-50/70 space-y-1.5">
                   <label className="text-xs font-mono uppercase tracking-wider text-ink-700 font-semibold flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-accent" />
                     <span>Personal Leave-By Time *</span>
@@ -564,11 +711,11 @@ export default function AvailabilityPage() {
                       setScheduleLeaveString(e.target.value);
                       setValidationError(null);
                     }}
-                    className="w-full px-3.5 py-2.5 bg-sand-50 border border-sand-300 rounded-xl text-ink-900 text-xs sm:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ink-900"
+                    className="w-full px-3.5 py-2 bg-white border border-sand-300 rounded-xl text-ink-900 text-xs sm:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ink-900"
                   />
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="p-4 rounded-2xl border border-sand-200 bg-sand-50/70 space-y-1.5">
                   <label className="text-xs font-mono uppercase tracking-wider text-ink-700 font-semibold flex items-center gap-1.5">
                     <Plane className="w-3.5 h-3.5 text-ink-500 rotate-45" />
                     <span>Next Flight Departure *</span>
@@ -581,13 +728,13 @@ export default function AvailabilityPage() {
                       setScheduleDepartureString(e.target.value);
                       setValidationError(null);
                     }}
-                    className="w-full px-3.5 py-2.5 bg-sand-50 border border-sand-300 rounded-xl text-ink-900 text-xs sm:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ink-900"
+                    className="w-full px-3.5 py-2 bg-white border border-sand-300 rounded-xl text-ink-900 text-xs sm:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-ink-900"
                   />
                 </div>
               </div>
 
               {/* Schedule Preview Box */}
-              <div className="p-4 bg-sand-50 rounded-2xl border border-sand-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="p-4 bg-sand-50 rounded-2xl border border-sand-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div>
                   <span className="font-semibold text-ink-900 block">
                     Planned Meetup Window:
@@ -608,13 +755,15 @@ export default function AvailabilityPage() {
           </div>
         )}
 
-        {/* Desired Meetup Duration with Custom Option */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-mono uppercase tracking-wider text-ink-600 font-semibold">
-              Desired Meetup Duration
-            </label>
-            <span className="text-xs text-ink-500">Selected: {effectiveDuration} mins</span>
+        {/* Section 3: Desired Meetup Duration with Separate Hours & Minutes for Custom */}
+        <div className="p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between border-b border-sand-200/80 pb-2.5">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-accent font-bold bg-sand-100 px-2 py-0.5 rounded-md">
+              03 • Meetup Duration
+            </span>
+            <span className="text-xs font-mono text-ink-600 bg-sand-100 px-2.5 py-0.5 rounded-md font-semibold">
+              Selected: {effectiveDuration} mins
+            </span>
           </div>
 
           <div className="grid grid-cols-4 gap-2 sm:gap-3">
@@ -624,12 +773,13 @@ export default function AvailabilityPage() {
                 type="button"
                 onClick={() => {
                   setDurationPreset(d);
+                  setDurationInputError(null);
                   setValidationError(null);
                 }}
                 className={`py-3 px-2 sm:px-4 rounded-2xl border text-center transition-all ${
                   durationPreset === d
-                    ? 'bg-ink-950 text-sand-50 border-ink-950 shadow-subtle'
-                    : 'bg-sand-100 text-ink-800 border-sand-200 hover:bg-sand-200'
+                    ? 'bg-ink-950 text-sand-50 border-ink-950 shadow-2xs'
+                    : 'bg-sand-50 text-ink-800 border-sand-200 hover:bg-sand-100'
                 }`}
               >
                 <div className="font-serif font-bold text-sm sm:text-base">{d}m</div>
@@ -643,42 +793,71 @@ export default function AvailabilityPage() {
               type="button"
               onClick={() => {
                 setDurationPreset('custom');
-                setValidationError(null);
+                handleDurationTimeChange(durationHoursInput, durationMinutesInput);
               }}
               className={`py-3 px-2 sm:px-4 rounded-2xl border text-center transition-all ${
                 durationPreset === 'custom'
-                  ? 'bg-ink-950 text-sand-50 border-ink-950 shadow-subtle'
-                  : 'bg-sand-100 text-ink-800 border-sand-200 hover:bg-sand-200'
+                  ? 'bg-ink-950 text-sand-50 border-ink-950 shadow-2xs'
+                  : 'bg-sand-50 text-ink-800 border-sand-200 hover:bg-sand-100'
               }`}
             >
               <div className="font-serif font-bold text-sm sm:text-base">Custom</div>
-              <div className="text-[10px] text-ink-400 mt-0.5 hidden xs:block">Any length</div>
+              <div className="text-[10px] text-ink-400 mt-0.5 hidden xs:block">Hours &amp; Mins</div>
             </button>
           </div>
 
+          {/* Separate Hours and Minutes for Desired Meetup Duration */}
           {durationPreset === 'custom' && (
-            <div className="mt-2 p-3.5 bg-sand-50 rounded-2xl border border-sand-300 flex items-center gap-3">
-              <span className="text-xs text-ink-700 font-medium">Custom duration:</span>
-              <input
-                type="number"
-                min={5}
-                max={120}
-                step={5}
-                value={customDuration}
-                onChange={(e) => handleCustomDurationChange(parseInt(e.target.value, 10))}
-                className="w-24 px-3 py-1.5 bg-sand-100 border border-sand-300 rounded-xl text-xs sm:text-sm font-semibold text-ink-900 focus:outline-none focus:ring-1 focus:ring-ink-900"
-              />
-              <span className="text-xs text-ink-500">minutes (5 to 120 mins)</span>
+            <div className="p-4 bg-sand-50 rounded-2xl border border-sand-300/80 space-y-2 animate-in fade-in duration-150">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs font-medium text-ink-800 whitespace-nowrap">
+                  Duration length:
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min="0"
+                    max="4"
+                    placeholder="0"
+                    value={durationHoursInput}
+                    onChange={(e) => handleDurationTimeChange(e.target.value, durationMinutesInput)}
+                    className="w-16 px-2.5 py-1.5 bg-white border border-sand-300 rounded-xl text-center text-sm font-mono font-bold text-ink-950 focus:outline-none focus:ring-1 focus:ring-ink-900"
+                  />
+                  <span className="text-xs text-ink-500 font-medium">hrs</span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    step="5"
+                    placeholder="0"
+                    value={durationMinutesInput}
+                    onChange={(e) => handleDurationTimeChange(durationHoursInput, e.target.value)}
+                    className="w-16 px-2.5 py-1.5 bg-white border border-sand-300 rounded-xl text-center text-sm font-mono font-bold text-ink-950 focus:outline-none focus:ring-1 focus:ring-ink-900"
+                  />
+                  <span className="text-xs text-ink-500 font-medium">mins</span>
+                </div>
+
+                <span className="text-xs text-ink-600 bg-sand-200 px-2.5 py-1 rounded-lg font-mono">
+                  = {getCustomDurationTotal()} minutes total
+                </span>
+              </div>
+
+              {durationInputError && (
+                <p className="text-xs text-accent font-medium">{durationInputError}</p>
+              )}
             </div>
           )}
         </div>
 
-        {/* Activity Cards */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-mono uppercase tracking-wider text-ink-600 font-semibold">
-              Select What You&apos;re Up For
-            </label>
+        {/* Section 4: Activities Selection */}
+        <div className="p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between border-b border-sand-200/80 pb-2.5">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-accent font-bold bg-sand-100 px-2 py-0.5 rounded-md">
+              04 • Layover Activities
+            </span>
             <span className="text-xs text-ink-400">Select one or more</span>
           </div>
 
@@ -694,8 +873,8 @@ export default function AvailabilityPage() {
                   onClick={() => toggleActivity(act)}
                   className={`p-3.5 rounded-2xl border text-left flex items-start gap-3 transition-all ${
                     selected
-                      ? 'bg-sand-150 border-ink-950 ring-1 ring-ink-950'
-                      : 'bg-sand-100/70 border-sand-200 hover:bg-sand-200/70'
+                      ? 'bg-sand-100 border-ink-950 ring-1 ring-ink-950 shadow-2xs'
+                      : 'bg-sand-50/70 border-sand-200 hover:bg-sand-100'
                   }`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${selected ? 'text-accent' : 'text-ink-600'}`} />
@@ -713,11 +892,14 @@ export default function AvailabilityPage() {
           </div>
         </div>
 
-        {/* Meetup Format */}
-        <div className="space-y-2">
-          <label className="text-xs font-mono uppercase tracking-wider text-ink-600 font-semibold block">
-            Meetup Format
-          </label>
+        {/* Section 5: Meetup Format */}
+        <div className="p-5 sm:p-6 bg-white rounded-3xl border border-sand-200 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between border-b border-sand-200/80 pb-2.5">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-accent font-bold bg-sand-100 px-2 py-0.5 rounded-md">
+              05 • Meetup Format
+            </span>
+            <span className="text-xs text-ink-400">1:1 or Group</span>
+          </div>
           <div className="grid grid-cols-3 gap-2">
             {[
               { id: 'one_to_one', label: 'One-to-One' },
@@ -730,8 +912,8 @@ export default function AvailabilityPage() {
                 onClick={() => setFormat(f.id as MeetupFormat)}
                 className={`py-2.5 px-3 rounded-xl border text-xs font-medium text-center transition-all ${
                   format === f.id
-                    ? 'bg-ink-950 text-sand-50 border-ink-950'
-                    : 'bg-sand-100 text-ink-700 border-sand-200 hover:bg-sand-200'
+                    ? 'bg-ink-950 text-sand-50 border-ink-950 shadow-2xs'
+                    : 'bg-sand-50 text-ink-700 border-sand-200 hover:bg-sand-100'
                 }`}
               >
                 {f.label}
