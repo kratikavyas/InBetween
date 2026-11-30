@@ -1,171 +1,157 @@
-# INBETWEEN — Meet Between Destinations
+# INBETWEEN ✈️
+### Meet Between Destinations.
 
-> A minimalist, mobile-first web app for spontaneous connections between travelers at the same airport. Find people for coffee, travel stories, coworking, startup conversations, food, or games during spare layover time.
+**You've got time. Meet someone interesting.**
 
----
+INBETWEEN is a minimalist, mobile-first platform that helps travelers connect with people at the same airport during their layovers.
 
-## Product Concept
+Whether it's coffee, travel stories, coworking, startup conversations, food or games, INBETWEEN turns otherwise idle airport time into opportunities for spontaneous human connection.
 
-Layovers are often wasted sitting at quiet departure gates. **INBETWEEN** is designed strictly around travelers’ **actual usable layover time**. 
-
-Unlike dating or endless-swiping apps, INBETWEEN pairs travelers based on:
-1. **Airport Location & Terminal Area** (e.g. SFO, JFK, LHR, HND, SIN)
-2. **Strict Time Overlap**: Both travelers must have sufficient overlapping usable time after deducting their individual personal gate boarding buffers.
-3. **Intent & Duration**: 10, 20, or 30-minute meetups for coffee, stories, cowork, startup discussions, or food/games.
-4. **Mutual Acceptance**: Both travelers must explicitly accept before any meetup happens.
-5. **Safety by Design**: All meetups are in open, public airport locations (central cafes, public concourses). No private flight numbers, barcodes, or live GPS coordinates are ever exposed.
+**The idea is simple:** Make the time between destinations worth remembering.
 
 ---
 
-## Design System
+## ✦ The Problem
 
-- **Palette**: Editorial warm off-white background (`#FAF8F5`), near-black typography (`#141413`), restrained terracotta accent (`#C15535`), and forest pine highlights.
-- **Typography**: Clean serif headings paired with crisp sans-serif body copy and tabular monospaced countdown figures.
-- **Form Factor**: Mobile-first responsive UI with bottom navigation on phones and top editorial header on desktop.
+Layovers often mean hours spent alone at departure gates, surrounded by people who might have similar interests but no easy way to connect.
 
----
+Existing social and dating apps aren't designed around the realities of airport travel.
 
-## Screens & Functionality
+INBETWEEN approaches this differently. It matches travelers based on their actual usable layover time, shared interests and willingness to meet.
 
-1. **Landing Page (`/`)**:
-   - Headline: *“You’ve got time. Meet someone interesting.”*
-   - Explains the time-aware matching philosophy and 3-step airport flow.
-   - For returning users with active sessions, dynamically switches to the Live Layover Dashboard.
+## ✦ How It Works
 
-2. **Onboarding & Profile (`/onboard`)**:
-   - Name, headline, short bio, topics/passions tags, preferred activities, and meetup format.
-   - Profile photo selection (1 required, up to 4).
-   - Friendly authenticity notice: *“Real people. Real connections. Add a clear photo so others know who they’re meeting.”*
-   - Clear disclosure that photo verification is simulated in the prototype and never falsely claims users are verified.
-   - Saves profile state to browser local storage.
+1. **Create your profile** — Introduce yourself, add interests and choose the experiences you'd enjoy.
+2. **Set your availability** — Select your airport, terminal area, departure time and personal gate-walk buffer.
+3. **Discover travelers** — Find people with compatible interests and sufficient overlapping free time.
+4. **Send an invitation** — Propose a 10, 20 or 30-minute meetup.
+5. **Meet in between** — Once both travelers accept, meet at a suggested public airport location.
 
-3. **Availability Setup (`/availability`)**:
-   - Searchable airport hub selector with local timezones.
-   - Flight departure schedule and personal leave-by gate walk buffer.
-   - Live preview calculating usable meetup minutes.
-   - Desired meetup duration: 10, 20, or 30 minutes.
-   - Activity selection: Coffee & conversation, Travel stories, Cowork, Startup talk, Food & games, Surprise me.
-   - Prevents invalid or expired sessions.
+## ✦ Core Features
 
-4. **Time-Aware Matching & Discovery (`/discover`)**:
-   - Calculates overlapping usable minutes taking both travelers’ leave-by buffers into account.
-   - Recalculates dynamically every few seconds and immediately on window/tab focus (`visibilitychange`).
-   - Ranks top 3–5 matches by compatibility score (time overlap, shared activities, topics, format), with secondary *“Browse Everyone”* drawer.
-   - Live countdowns on all cards: *“35 min left”*, *“Leave by 4:00 PM”*, and *“Posted at 3:12 PM”*.
-   - “Invite to Meet” and “Pass” actions.
+### Time-Aware Matching
+- Airport and terminal-area based discovery.
+- Strict overlap calculations using both travelers' usable layover windows.
+- Individual departure and gate-walk buffers.
+- Dynamic availability updates and live countdowns.
+- Compatibility ranking based on time, interests, activities and meetup preferences.
 
-5. **Meetup Requests (`/requests`)**:
-   - Manages Pending, Accepted, Declined, Expired, and Cancelled requests.
-   - Mutual acceptance model.
-   - When accepted: displays public meeting point (e.g. *Central Pour-Over Bar*), duration, and gate time reminders.
-   - Post-meetup reconnection: mutual opt-in text chat / notes without automatically sharing private contact info.
+### Traveler Profiles
+- Personal photos, headline and short bio.
+- Interests, passions and preferred activities.
+- Coffee and conversation, travel stories, coworking, startup talks, food and games.
+- Flexible meetup format preferences.
 
-6. **Trust, Safety & Notifications (`/safety`)**:
-   - Public meeting guidelines and baggage security rules.
-   - Gate departure chime simulator (15 minutes before leave-by time).
-   - Confidential report & block system.
-   - In-app notification center bell with unread badge and settings drawer.
+### Mutual Meetups
+- Send invitations or pass on suggested connections.
+- Pending, accepted, declined, expired and cancelled request states.
+- Mutual acceptance required before a meetup is confirmed.
+- Suggested public meeting locations and departure reminders.
+- Optional post-meetup reconnection without automatically sharing private contact details.
 
----
+### Safety by Design
+- Public airport meeting locations only.
+- No exposure of private flight numbers or boarding barcodes.
+- No sharing of live GPS coordinates.
+- Confidential reporting and blocking.
+- Gate departure reminder simulation.
+- Transparent disclosure of prototype-only photo verification.
 
-## Local Setup
+## ✦ Design Philosophy
+
+INBETWEEN is designed to feel calm, human and effortless.
+
+| Element | Design |
+|---|---|
+| Background | Warm off-white `#FAF8F5` |
+| Typography | Near-black `#141413` |
+| Accent | Terracotta `#C15535` |
+| Highlights | Forest pine |
+| Headings | Editorial serif |
+| Body | Clean sans-serif |
+| Countdown | Tabular monospaced figures |
+
+The interface is mobile-first, with bottom navigation on phones and an editorial header on desktop.
+
+## ✦ Application Structure
+
+| Route | Purpose |
+|---|---|
+| `/` | Landing page and live layover dashboard |
+| `/onboard` | Traveler profile creation |
+| `/availability` | Airport and time availability setup |
+| `/discover` | Time-aware traveler discovery |
+| `/requests` | Meetup invitation management |
+| `/safety` | Trust, safety and notification settings |
+
+## ✦ Tech Stack
+
+- **Framework:** Next.js
+- **Language:** TypeScript
+- **Styling:** Tailwind CSS
+- **Icons:** Lucide
+- **Storage:** Browser localStorage abstraction
+- **Database (planned):** Supabase
+- **Deployment:** Vercel
+
+## ✦ Architecture
+
+The current prototype uses a type-safe localStorage abstraction in `src/lib/storage.ts` and realistic seeded airport data in `src/lib/mockData.ts`.
+
+It can run locally without API keys or external credentials.
+
+### Planned Supabase Integration
+
+The proposed backend architecture includes:
+
+- `profiles` — Traveler identities, photos and interests.
+- `availability_sessions` — Airport, departure, availability and meetup preferences.
+- `meetup_requests` — Invitations, mutual acceptance and meetup status.
+
+Supabase Realtime can support instant meetup notifications and request updates.
+
+## ✦ Local Development
 
 ### Prerequisites
 - Node.js 18.17+ or 20+
-- npm 9+ or pnpm / yarn
+- npm 9+ (or pnpm / yarn)
 
 ### Installation
+
 ```bash
-# Clone the repository
 git clone https://github.com/your-username/inbetween.git
 cd inbetween
-
-# Install dependencies
 npm install
-
-# Run development server
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser. (Switch to mobile device preview in browser DevTools for the intended mobile-first experience).
+Open [http://localhost:3000](http://localhost:3000) to explore the application.
 
----
+For the intended experience, use a mobile viewport through browser developer tools.
 
-## Architecture & Future Supabase Integration
+## ✦ Deployment
 
-The current working prototype uses a type-safe `localStorage` abstraction layer (`src/lib/storage.ts`) and realistic seeded airport data (`src/lib/mockData.ts`), requiring **no API keys or credentials** to run immediately.
+INBETWEEN is designed for straightforward deployment on Vercel.
 
-When ready to connect **Supabase**, plug in the following schema:
+1. Push the repository to GitHub.
+2. Import the repository into [Vercel](https://vercel.com/new).
+3. Select Next.js as the framework.
+4. Keep the default root directory and build settings.
+5. Deploy.
 
-### 1. Database Tables (PostgreSQL / Supabase)
-```sql
--- Profiles
-create table public.profiles (
-  id uuid references auth.users primary key,
-  name text not null,
-  headline text,
-  bio text,
-  photos text[] default '{}',
-  interests text[] default '{}',
-  preferred_activities text[] default '{}',
-  preferred_format text default 'either',
-  traveling_from text,
-  flying_to text,
-  is_verified boolean default false,
-  created_at timestamptz default now()
-);
+## ✦ Roadmap
 
--- Active Layover Sessions
-create table public.availability_sessions (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references public.profiles(id) on delete cascade,
-  airport_code text not null,
-  terminal_area text,
-  flight_departure_time timestamptz not null,
-  leave_by_time timestamptz not null,
-  desired_duration int not null,
-  activities text[] not null,
-  format text not null,
-  status text default 'active',
-  created_at timestamptz default now()
-);
-
--- Meetup Requests
-create table public.meetup_requests (
-  id uuid default gen_random_uuid() primary key,
-  from_user_id uuid references public.profiles(id),
-  to_user_id uuid references public.profiles(id),
-  airport_code text not null,
-  format text not null,
-  activity text not null,
-  duration_minutes int not null,
-  suggested_location text not null,
-  status text default 'pending', -- pending, accepted, declined, expired, cancelled
-  notes text,
-  stay_in_touch_requested_by text[] default '{}',
-  created_at timestamptz default now(),
-  updated_at timestamptz default now()
-);
-```
-
-### 2. Realtime Subscriptions
-Enable Supabase Realtime on `meetup_requests` so travelers receive instant notifications when an invite is received or accepted.
-
----
-
-## Vercel Deployment
-
-Deploying INBETWEEN to Vercel takes less than a minute:
-
-1. Push your repository to GitHub or GitLab.
-2. In the [Vercel Dashboard](https://vercel.com/new), select **Import Git Repository**.
-3. Framework Preset: **Next.js**.
-4. Root Directory: `./` (leave default).
-5. Build Command: `next build`.
-6. Output Directory: `.next` (automatically detected).
-7. Click **Deploy**.
-
----
+- [ ] Supabase authentication and persistent profiles.
+- [ ] Real-time airport availability and matching.
+- [ ] Mutual meetup requests with live notifications.
+- [ ] Airport-specific public meeting-point recommendations.
+- [ ] Improved traveler trust and identity verification.
+- [ ] Pilot launch at Mumbai International Airport.
 
 ## License
-MIT License. Built with Next.js, TypeScript, Tailwind CSS, and Lucide.
+
+MIT License.
+
+---
+
+**INBETWEEN — Because the best part of a journey doesn't always happen at the destination.**
