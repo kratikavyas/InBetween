@@ -1,88 +1,96 @@
-# INBETWEEN ✈️
-### Meet Between Destinations.
+# irl ✈️
+### Meet between destinations.
 
 **You've got time. Meet someone interesting.**
 
-INBETWEEN is a minimalist, mobile-first platform that helps travelers connect with people at the same airport during their layovers.
+irl is a platform that helps people connect with others at the same airport during layovers and waiting time.
 
-Whether it's coffee, travel stories, coworking, startup conversations, food or games, INBETWEEN turns otherwise idle airport time into opportunities for spontaneous human connection.
+Whether you're travelling solo, with friends, as a couple or with family, irl helps you discover people who share your interests and have time to meet.
 
-**The idea is simple:** Make the time between destinations worth remembering.
+A coffee, a conversation, a shared activity or an unexpected friendship. Sometimes the best part of a journey happens between destinations.
 
----
+## ✦ Why irl?
 
-## ✦ The Problem
+Airports bring thousands of people together every day. People from different cities, countries and backgrounds spend hours in the same space, often with nothing to do but wait.
 
-Layovers often mean hours spent alone at departure gates, surrounded by people who might have similar interests but no easy way to connect.
+Some might share interests, stories or experiences. Some might simply enjoy meeting someone new. Yet most of these people will never cross paths beyond passing each other at a departure gate.
 
-Existing social and dating apps aren't designed around the realities of airport travel.
+irl explores a simple question:
 
-INBETWEEN approaches this differently. It matches travelers based on their actual usable layover time, shared interests and willingness to meet.
+**What if the people around you didn't have to remain strangers?**
+
+We're reimagining airports as temporary communities, not just places to wait.
 
 ## ✦ How It Works
 
-1. **Create your profile** — Introduce yourself, add interests and choose the experiences you'd enjoy.
-2. **Set your availability** — Select your airport, terminal area, departure time and personal gate-walk buffer.
-3. **Discover travelers** — Find people with compatible interests and sufficient overlapping free time.
-4. **Send an invitation** — Propose a 10, 20 or 30-minute meetup.
-5. **Meet in between** — Once both travelers accept, meet at a suggested public airport location.
+1. **Create your profile** — Introduce yourself, share a little about who you are and add your interests.
+2. **Set your availability** — Share your airport and the time you have before your departure.
+3. **Discover people** — Find other travellers with shared interests and overlapping free time.
+4. **Connect** — Send a request to someone you'd like to meet.
+5. **Meet in between** — If they accept, make plans to meet at a public airport space.
 
-## ✦ Core Features
+## ✦ Who Is It For?
 
-### Time-Aware Matching
-- Airport and terminal-area based discovery.
-- Strict overlap calculations using both travelers' usable layover windows.
-- Individual departure and gate-walk buffers.
-- Dynamic availability updates and live countdowns.
-- Compatibility ranking based on time, interests, activities and meetup preferences.
+Everyone who is open to a little human connection while travelling.
 
-### Traveler Profiles
-- Personal photos, headline and short bio.
-- Interests, passions and preferred activities.
-- Coffee and conversation, travel stories, coworking, startup talks, food and games.
-- Flexible meetup format preferences.
+- Solo travellers looking for a conversation.
+- Families who'd enjoy meeting other families.
+- Couples looking for people with shared interests.
+- Friends and groups who want to meet other travellers.
+- Anyone with a few spare hours and a curiosity about the people around them.
 
-### Mutual Meetups
-- Send invitations or pass on suggested connections.
-- Pending, accepted, declined, expired and cancelled request states.
-- Mutual acceptance required before a meetup is confirmed.
-- Suggested public meeting locations and departure reminders.
-- Optional post-meetup reconnection without automatically sharing private contact details.
+irl isn't a dating app. It's about making everyday encounters a little less accidental.
 
-### Safety by Design
-- Public airport meeting locations only.
-- No exposure of private flight numbers or boarding barcodes.
-- No sharing of live GPS coordinates.
-- Confidential reporting and blocking.
-- Gate departure reminder simulation.
-- Transparent disclosure of prototype-only photo verification.
+## ✦ What We're Building
+
+### Time-aware discovery
+- Discover travellers at the same airport.
+- Match based on overlapping availability.
+- Account for departure times and personal gate-walk buffers.
+- Prioritise shared interests and compatible activities.
+
+### Traveller profiles
+- Personal introductions, photos and interests.
+- Preferred activities and meetup formats.
+- A way to discover people beyond their travel itinerary.
+
+### Mutual meetups
+- Send or decline connection requests.
+- Mutual acceptance before a meetup is confirmed.
+- Suggested public meeting locations.
+- Meetup status and departure reminders.
+
+### Safety and privacy
+- No public sharing of live GPS coordinates.
+- No exposure of sensitive flight or boarding information.
+- User-controlled availability and discoverability.
+- Blocking and reporting controls.
+- Encouragement to meet in public, staffed airport spaces.
+
+Safety is part of the product, not an afterthought. We're continuing to develop these safeguards as the product evolves.
 
 ## ✦ Design Philosophy
 
-INBETWEEN is designed to feel calm, human and effortless.
+irl is designed to feel calm, welcoming and effortless.
 
-| Element | Design |
-|---|---|
-| Background | Warm off-white `#FAF8F5` |
-| Typography | Near-black `#141413` |
-| Accent | Terracotta `#C15535` |
-| Highlights | Forest pine |
-| Headings | Editorial serif |
-| Body | Clean sans-serif |
-| Countdown | Tabular monospaced figures |
+The visual language takes inspiration from editorial design: warm neutrals, thoughtful typography, subtle terracotta accents and an uncluttered mobile-first interface.
 
-The interface is mobile-first, with bottom navigation on phones and an editorial header on desktop.
+The experience should feel less like browsing another social network and more like opening a door to an unexpected conversation.
 
-## ✦ Application Structure
+## ✦ Current Status
 
-| Route | Purpose |
-|---|---|
-| `/` | Landing page and live layover dashboard |
-| `/onboard` | Traveler profile creation |
-| `/availability` | Airport and time availability setup |
-| `/discover` | Time-aware traveler discovery |
-| `/requests` | Meetup invitation management |
-| `/safety` | Trust, safety and notification settings |
+irl is an early-stage project with an initial web prototype.
+
+The prototype explores the core experience:
+- Traveller profiles.
+- Availability setup.
+- People discovery.
+- Meetup requests.
+- Safety and notification interfaces.
+
+We're currently working on strengthening the backend, privacy and safety foundations before a real-world launch.
+
+**Initial launch focus:** Mumbai International Airport, India.
 
 ## ✦ Tech Stack
 
@@ -90,37 +98,37 @@ The interface is mobile-first, with bottom navigation on phones and an editorial
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS
 - **Icons:** Lucide
-- **Storage:** Browser localStorage abstraction
-- **Database (planned):** Supabase
+- **Current storage:** Browser localStorage abstraction
+- **Planned backend:** Supabase
 - **Deployment:** Vercel
 
 ## ✦ Architecture
 
-The current prototype uses a type-safe localStorage abstraction in `src/lib/storage.ts` and realistic seeded airport data in `src/lib/mockData.ts`.
+The current prototype uses a type-safe local storage abstraction in `src/lib/storage.ts` and seeded airport data in `src/lib/mockData.ts`.
 
-It can run locally without API keys or external credentials.
+It can be explored locally without API keys or external credentials.
 
-### Planned Supabase Integration
+### Planned backend
 
-The proposed backend architecture includes:
+The proposed Supabase architecture includes:
 
-- `profiles` — Traveler identities, photos and interests.
-- `availability_sessions` — Airport, departure, availability and meetup preferences.
-- `meetup_requests` — Invitations, mutual acceptance and meetup status.
+- `profiles` — Traveller profiles, photos and interests.
+- `availability_sessions` — Airport, availability and meetup preferences.
+- `meetup_requests` — Connection invitations and meetup status.
 
-Supabase Realtime can support instant meetup notifications and request updates.
+Persistent profiles, secure discovery and real-time updates are part of the ongoing development roadmap.
 
 ## ✦ Local Development
 
 ### Prerequisites
-- Node.js 18.17+ or 20+
-- npm 9+ (or pnpm / yarn)
+- Node.js 18.17+ or a compatible newer version.
+- npm, pnpm or yarn.
 
 ### Installation
 
 ```bash
-git clone https://github.com/your-username/inbetween.git
-cd inbetween
+git clone https://github.com/kratikavyas/InBetween-.git
+cd InBetween-
 npm install
 npm run dev
 ```
@@ -129,29 +137,24 @@ Open [http://localhost:3000](http://localhost:3000) to explore the application.
 
 For the intended experience, use a mobile viewport through browser developer tools.
 
-## ✦ Deployment
-
-INBETWEEN is designed for straightforward deployment on Vercel.
-
-1. Push the repository to GitHub.
-2. Import the repository into [Vercel](https://vercel.com/new).
-3. Select Next.js as the framework.
-4. Keep the default root directory and build settings.
-5. Deploy.
-
 ## ✦ Roadmap
 
 - [ ] Supabase authentication and persistent profiles.
-- [ ] Real-time airport availability and matching.
-- [ ] Mutual meetup requests with live notifications.
+- [ ] Secure availability and discovery infrastructure.
+- [ ] Real-time connection requests and notifications.
 - [ ] Airport-specific public meeting-point recommendations.
-- [ ] Improved traveler trust and identity verification.
+- [ ] Stronger privacy, reporting and trust mechanisms.
 - [ ] Pilot launch at Mumbai International Airport.
+- [ ] Learn from real travellers and improve the experience.
 
-## License
+## ✦ What's Next?
 
-MIT License.
+Start with one airport. Understand how people actually use it. Learn what makes them comfortable connecting with strangers, what gets in the way and what makes a meetup worthwhile.
+
+Then take those learnings to more airports.
+
+The ambition is simple: make the world feel a little smaller, one unexpected connection at a time.
 
 ---
 
-**INBETWEEN — Because the best part of a journey doesn't always happen at the destination.**
+**irl — Because the best part of a journey doesn't always happen at the destination.**
