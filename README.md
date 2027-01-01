@@ -176,49 +176,6 @@ Want to explore the prototype or run it locally?
 - Node.js 18.17+ or a compatible newer version.
 - npm, pnpm, or yarn.
 
-### Installation
-
-**1. Clone the repository**
-
-```bash
-git clone https://github.com/kratikavyas/InBetween-.git
-```
-
-**2. Navigate to the project directory**
-
-```bash
-cd InBetween-
-```
-
-**3. Install dependencies**
-
-```bash
-npm install
-```
-
-**4. Start the development server**
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-For the intended experience, explore the application using a mobile viewport through your browser's developer tools.
-
-## ✦ Roadmap
-
-Here's what we're working towards:
-
-- [ ] Supabase authentication and persistent traveller profiles.
-- [ ] Secure availability and discovery infrastructure.
-- [ ] Real-time connection requests and notifications.
-- [ ] Airport-specific public meeting-point recommendations.
-- [ ] Enhanced privacy, reporting, and trust mechanisms.
-- [ ] Pilot launch at Mumbai International Airport.
-- [ ] Gather feedback from real travellers and iterate on the experience.
-- [ ] Expand to more airports as the product evolves.
-
 ## ✦ What's Next?
 
 Start with one airport.
